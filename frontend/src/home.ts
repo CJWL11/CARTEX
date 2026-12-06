@@ -95,6 +95,8 @@ function mountHeroMap(): void {
     renderMap(g, doc, cam, size, size, { view, forExport: true });
   };
   new ResizeObserver(draw).observe(canvas);
+  // Map labels use the DM Mono web font; redraw once it has loaded.
+  document.fonts?.load(`500 12px "DM Mono"`).then(draw, () => {});
 }
 
 /** If this browser has an autosaved map, offer to jump back into it. */

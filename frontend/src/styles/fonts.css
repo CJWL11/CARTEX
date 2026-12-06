@@ -71,3 +71,25 @@
   --font-body: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   --font: var(--font-body);
 }
+
+/*
+ * Map labels: DM Mono, a free (SIL OFL 1.1) monospace, used only for text
+ * drawn on the map canvas (place names, grid numbers, scale bar). Upright,
+ * never italic. Licence: fonts/DM-MONO-OFL-LICENSE.txt. The canvas doesn't
+ * wait for web fonts, so the editor and home page redraw once it has loaded.
+ */
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/dm-mono-latin-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/dm-mono-latin-500.woff2") format("woff2");
+}

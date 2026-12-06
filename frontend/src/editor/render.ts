@@ -43,7 +43,9 @@ export interface RenderOptions {
 /** Minor roads first so main roads are drawn on top at junctions. */
 const ROAD_ORDER: RoadClass[] = ["path", "track", "minor", "secondary", "major"];
 
-export const labelFont = (px: number): string => `700 ${px}px Georgia, "Palatino Linotype", serif`;
+/** Every word drawn ON the map uses DM Mono (self-hosted, see fonts.css), upright, never italic. */
+export const MAP_FONT = `"DM Mono", ui-monospace, Menlo, Consolas, monospace`;
+export const labelFont = (px: number): string => `500 ${px}px ${MAP_FONT}`;
 
 /** On-screen road width: real width, but never thinner than minPx. */
 export function roadPx(cls: RoadClass, scale: number): number {
@@ -401,7 +403,7 @@ function drawContours(g: CanvasRenderingContext2D, cam: Camera, fs: Feature[], w
       const seg = longestSegment(f.points);
       if (seg && seg.length * cam.scale > 60) {
         const s = cam.toScreen(seg.mid);
-        haloText(g, `${f.elevation ?? 0}`, s.x, s.y, "600 10px system-ui, sans-serif", c.contourLabel, readableAngle(seg.angle));
+        haloText(g, `${f.elevation ?? 0}`, s.x, s.y, `500 10px ${MAP_FONT}`, c.contourLabel, readableAngle(seg.angle));
       }
     }
   }
@@ -624,7 +626,7 @@ function drawGrid(g: CanvasRenderingContext2D, doc: MapDoc, cam: Camera, o: Vec,
 
   // Numbers, pinned to the visible edge of the sheet so they stay on screen.
   if (step * cam.scale >= 28) {
-    const font = "600 10px system-ui, sans-serif";
+    const font = `500 10px ${MAP_FONT}`;
     const top = Math.max(o.y, 0) + 10;
     const left = Math.max(o.x, 0) + 14;
     const num = (v: number) => String(Math.round(v / base) % 100).padStart(2, "0");
@@ -650,7 +652,7 @@ function drawNames(g: CanvasRenderingContext2D, cam: Camera, features: readonly 
     if (geom === "line") {
       const seg = longestSegment(f.points);
       if (!seg) continue;
-      const font = f.kind === "river" ? "italic 600 12px Georgia, serif" : "600 11px system-ui, sans-serif";
+      const font = f.kind === "river" ? `500 12px ${MAP_FONT}` : `500 11px ${MAP_FONT}`;
       g.font = font;
       if (seg.length * cam.scale < g.measureText(f.name).width + 16) continue;
       const s = cam.toScreen(seg.mid);
@@ -658,7 +660,7 @@ function drawNames(g: CanvasRenderingContext2D, cam: Camera, features: readonly 
     } else {
       if (f.kind === "building" && cam.scale < 0.8) continue;
       const s = cam.toScreen(centroid(f.points));
-      const font = f.kind === "building" ? "600 10px system-ui, sans-serif" : "italic 600 13px Georgia, serif";
+      const font = f.kind === "building" ? `500 10px ${MAP_FONT}` : `500 13px ${MAP_FONT}`;
       const color = f.kind === "water" ? c.waterLabel : f.kind === "woodland" ? c.woodLabel : c.label;
       haloText(g, f.name, s.x, s.y, font, color);
     }
@@ -712,7 +714,7 @@ function drawSelection(g: CanvasRenderingContext2D, cam: Camera, f: Feature, han
 /** A small rounded "tag" used for live measurements. */
 export function drawTag(g: CanvasRenderingContext2D, text: string, x: number, y: number, accent: string = c.draft): void {
   g.save();
-  g.font = "600 11px system-ui, sans-serif";
+  g.font = `500 11px ${MAP_FONT}`;
   const w = g.measureText(text).width + 12;
   const h = 20;
   g.fillStyle = "rgba(253, 251, 246, 0.95)";
@@ -817,7 +819,7 @@ export function drawRuler(g: CanvasRenderingContext2D, cam: Camera, pts: readonl
     g.lineWidth = 1.8;
     g.stroke(majorPath);
     g.lineCap = "round";
-    for (const l of labels) haloText(g, l.text, l.x, l.y, "600 10px system-ui, sans-serif", c.label, 0, 3);
+    for (const l of labels) haloText(g, l.text, l.x, l.y, `500 10px ${MAP_FONT}`, c.label, 0, 3);
   }
 
   // Corner dots.
@@ -877,7 +879,7 @@ export function drawScaleBar(g: CanvasRenderingContext2D, cam: Camera, x: number
   g.lineWidth = 1;
   g.strokeRect(x, y, px, 6);
   g.fillStyle = c.label;
-  g.font = "600 10px system-ui, sans-serif";
+  g.font = `500 10px ${MAP_FONT}`;
   g.textBaseline = "top";
   g.textAlign = "left";
   g.fillText("0", x - 2, y + 9);
@@ -901,7 +903,7 @@ export function drawNorthArrow(g: CanvasRenderingContext2D, x: number, y: number
   g.lineTo(-7, 8);
   g.closePath();
   g.fill();
-  g.font = "700 9px system-ui, sans-serif";
+  g.font = `500 9px ${MAP_FONT}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillStyle = c.paper;
@@ -911,7 +913,7 @@ export function drawNorthArrow(g: CanvasRenderingContext2D, x: number, y: number
 
 export function drawTitleBlock(g: CanvasRenderingContext2D, title: string): void {
   g.save();
-  g.font = "700 28px Georgia, serif";
+  g.font = `500 28px ${MAP_FONT}`;
   const w = g.measureText(title).width + 40;
   g.fillStyle = "rgba(253, 251, 246, 0.94)";
   g.strokeStyle = c.sheetBorder;
@@ -921,7 +923,7 @@ export function drawTitleBlock(g: CanvasRenderingContext2D, title: string): void
   g.fillStyle = c.sheetBorder;
   g.textBaseline = "top";
   g.fillText(title, 36, 24);
-  g.font = "600 11px system-ui, sans-serif";
+  g.font = `500 11px ${MAP_FONT}`;
   g.fillStyle = c.gridLabel;
   g.fillText("MADE WITH CARTEX", 36, 60);
   g.restore();

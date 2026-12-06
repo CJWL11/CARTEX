@@ -76,6 +76,9 @@ export class Editor implements ToolHost {
     this.tools = createTools(this);
     this.tool = this.tools.select;
 
+    // Map labels use the DM Mono web font; redraw once it has loaded.
+    document.fonts?.load(`500 12px "DM Mono"`).then(() => this.render(), () => {});
+
     store.subscribe(() => {
       const key = store.selectedIds.join(",");
       if (key !== this.lastSelection) {
