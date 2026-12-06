@@ -1,0 +1,434 @@
+/* ==================================================================
+   Home page (index.html). Shared tokens & components: theme.css.
+
+   Depth: the hero is staged like a room: a lamp glow overhead, a floor
+   grid receding in perspective, and the map sheet lying tilted on it,
+   casting a long shadow into the dark.
+   ================================================================== */
+
+.app-home {
+  overflow-x: hidden;
+}
+
+/* ---------- Header (floating, sticky) ---------- */
+.site-header {
+  position: sticky;
+  top: 12px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: 1180px;
+  margin: 12px auto 0;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(14px);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 0%)),
+    rgb(15 45 43 / 82%);
+}
+.site-nav {
+  display: flex;
+  gap: 4px;
+}
+.site-nav a {
+  padding: 8px 14px;
+  font-size: 14px;
+  color: var(--cream-300);
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+  transition: color 0.2s, background-color 0.2s;
+}
+.site-nav a:hover {
+  color: var(--cream-50);
+  background: rgb(243 234 214 / 6%);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ---------- Layout ---------- */
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.section {
+  padding: 72px 0 0;
+  scroll-margin-top: 90px;
+}
+.section.narrow {
+  max-width: 820px;
+  margin: 0 auto;
+}
+.section-head {
+  margin-bottom: 28px;
+}
+.section-head h2 {
+  font-size: clamp(28px, 4vw, 40px);
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--verm-400);
+}
+.eyebrow .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--verm-500);
+  box-shadow: 0 0 12px var(--verm-500);
+}
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: 40px;
+  min-height: calc(100vh - 90px);
+  padding: 40px 0 20px;
+}
+.hero h1 {
+  font-size: clamp(44px, 6.4vw, 84px);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  margin-bottom: 22px;
+}
+.lead {
+  max-width: 34em;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--cream-300);
+  margin-bottom: 30px;
+}
+
+.continue-card {
+  display: grid;
+  gap: 2px;
+  max-width: 380px;
+  margin-top: 28px;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition: transform 0.4s var(--ease-spring), border-color 0.2s;
+}
+.continue-card[hidden] {
+  display: none;
+}
+.continue-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+}
+.continue-card:active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+.continue-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--verm-400);
+}
+.continue-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--cream-50);
+}
+.continue-meta {
+  font-size: 13px;
+  color: var(--cream-400);
+}
+
+/* The staged "room" */
+.hero-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 560px;
+  perspective: 1600px;
+}
+.lamp {
+  /* warm pool of light falling on the desk */
+  position: absolute;
+  inset: -10% -20% 0;
+  background: radial-gradient(ellipse 50% 45% at 50% 45%, rgb(255 226 180 / 13%), transparent 70%);
+  pointer-events: none;
+}
+.floor {
+  /* a grid "floor" receding into the dark */
+  position: absolute;
+  left: -40%;
+  right: -40%;
+  bottom: -6%;
+  height: 70%;
+  background-image:
+    linear-gradient(rgb(243 234 214 / 7%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(243 234 214 / 7%) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: rotateX(74deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: radial-gradient(ellipse 60% 80% at 50% 100%, #000 15%, transparent 70%);
+  mask-image: radial-gradient(ellipse 60% 80% at 50% 100%, #000 15%, transparent 70%);
+  pointer-events: none;
+}
+.sheet {
+  position: relative;
+  border-radius: 6px;
+  transform: rotateX(26deg) rotateZ(-7deg);
+  transform-style: preserve-3d;
+  box-shadow:
+    0 70px 90px -30px rgb(0 0 0 / 80%),
+    0 24px 36px -12px rgb(0 0 0 / 55%),
+    0 0 0 1px rgb(255 255 255 / 6%);
+  transition: transform 1s var(--ease-spring);
+}
+.hero-visual:hover .sheet {
+  transform: rotateX(16deg) rotateZ(-3deg) translateY(-8px);
+}
+.sheet canvas {
+  display: block;
+  width: min(460px, 80vw);
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  padding: 26px;
+}
+.card h3 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.feature-grid .card {
+  transition: transform 0.5s var(--ease-spring), border-color 0.2s;
+}
+.feature-grid .card:hover {
+  transform: translateY(-4px);
+  border-color: var(--line-strong);
+}
+.card-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  color: var(--cream-50);
+  background: linear-gradient(160deg, var(--verm-400), var(--verm-600));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 25%),
+    0 10px 22px -10px rgb(227 79 44 / 80%);
+}
+
+/* ---------- Steps ---------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  padding: 10px;
+}
+.step {
+  padding: 22px 24px;
+}
+.step + .step {
+  border-left: 1px solid var(--line);
+}
+.step-num {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--verm-400);
+}
+.step h3 {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+/* ---------- Your maps ---------- */
+.notice {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+.notice h3 {
+  margin: 0;
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+}
+.map-card {
+  position: relative;
+  border-radius: var(--radius);
+  transition: transform 0.45s var(--ease-spring), border-color 0.2s;
+}
+.map-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--line-strong);
+}
+.map-card:active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+.map-card-open {
+  display: grid;
+  gap: 4px;
+  padding: 12px 12px 16px;
+  text-decoration: none;
+}
+.map-card-thumb {
+  height: 120px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  /* stylised contour thumbnail */
+  background:
+    radial-gradient(circle at 62% 40%, transparent 0 16px, rgb(139 90 43 / 45%) 17px 18px, transparent 19px 30px, rgb(139 90 43 / 35%) 31px 32px, transparent 33px 46px, rgb(139 90 43 / 28%) 47px 48px, transparent 49px),
+    linear-gradient(transparent 49%, rgb(228 87 46 / 70%) 49% 52%, transparent 52%),
+    #f7f1e3;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%);
+}
+.map-card-title {
+  font-weight: 700;
+  color: var(--cream-50);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-card-meta {
+  font-size: 12.5px;
+  color: var(--cream-400);
+}
+.map-card-delete {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--cream-50);
+  background: rgb(6 22 21 / 70%);
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.4s var(--ease-spring);
+}
+.map-card:hover .map-card-delete,
+.map-card-delete:focus-visible {
+  opacity: 1;
+}
+
+/* ---------- Forms ---------- */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.form-grid h3 {
+  margin: 0;
+}
+.form-grid .btn[type="submit"] {
+  align-self: flex-start;
+}
+.form-grid .toggle a {
+  color: var(--cream-300);
+}
+
+/* ---------- Privacy ---------- */
+.prose h2 {
+  font-size: 26px;
+  margin-bottom: 16px;
+}
+.prose ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  color: var(--cream-300);
+}
+.prose strong {
+  color: var(--cream-50);
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: 1180px;
+  margin: 90px auto 0;
+  padding: 28px 24px 40px;
+  border-top: 1px solid var(--line);
+}
+.footer-nav {
+  display: flex;
+  gap: 18px;
+  margin-left: auto;
+}
+.footer-nav a {
+  font-size: 14px;
+  color: var(--cream-300);
+  text-decoration: none;
+}
+.footer-nav a:hover {
+  color: var(--cream-50);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .hero-visual {
+    min-height: 440px;
+  }
+  .feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .site-nav,
+  .site-header .brand-name {
+    display: none;
+  }
+  .site-header {
+    margin: 8px 8px 0;
+  }
+  .feature-grid,
+  .steps {
+    grid-template-columns: 1fr;
+  }
+  .step + .step {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .site-footer {
+    flex-wrap: wrap;
+  }
+}

@@ -16,8 +16,8 @@
     "5173": { "label": "Website", "onAutoForward": "openBrowser" },
     "3000": { "label": "API", "onAutoForward": "silent" }
   },
-  // First-time setup: create .env from the template and install dependencies.
-  "postCreateCommand": "[ -f .env ] || cp .env.example .env; (cd backend && npm install) && (cd frontend && npm install)",
+  // First-time setup: .env, Codespace address for logins, dependencies.
+  "postCreateCommand": "bash .devcontainer/setup.sh",
   "customizations": {
     "vscode": {
       "extensions": ["EditorConfig.EditorConfig"]

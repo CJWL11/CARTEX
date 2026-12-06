@@ -6,39 +6,48 @@
  * They are only ever written with `textContent` / `.value`, never
  * `innerHTML`, so a malicious file can't inject scripts into the page.
  */
-import { api, API_ENABLED } from "../api/client";
+import { api, API_ENABLED, ApiError, type MapSummary } from "../api/client";
 import type { Editor } from "../editor/editor";
 import type { Store } from "../editor/store";
 import { TOOL_META, type ToolId } from "../editor/tools";
 import { KIND_INFO, LIMITS, ROAD_CLASSES, ROAD_INFO, type Feature, type RoadClass } from "../editor/types";
 import { clamp, formatArea, formatDistance, gridRef, polygonArea, polylineLength } from "../editor/geometry";
 import { exportJson, exportPng, importJson } from "../editor/io";
+import { parseDoc } from "../editor/validate";
+import { byId, el, field } from "../shared/dom";
+import { session } from "../shared/session";
+import { openAuthDialog } from "../shared/dialogs";
 import { ICONS } from "./icons";
 
 type StatusKind = "ok" | "error" | "info";
+type SetStatus = (text: string, kind?: StatusKind) => void;
 
-function byId<T extends HTMLElement = HTMLElement>(id: string): T {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`Missing element #${id}`);
-  return el as T;
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-function field(label: string, control: HTMLElement): HTMLLabelElement {
-  const l = el("label", "field");
-  l.append(el("span", "field-label", label), control);
-  return l;
-}
+/**
+ * Which saved map (in the user's account) the editor is working on.
+ * null = not saved to the account yet; Save will create a new one.
+ */
+const SERVER_ID_KEY = "cartex:serverMapId";
+const cloud = {
+  get id(): string | null {
+    try {
+      return localStorage.getItem(SERVER_ID_KEY);
+    } catch {
+      return null;
+    }
+  },
+  set id(v: string | null) {
+    try {
+      if (v) localStorage.setItem(SERVER_ID_KEY, v);
+      else localStorage.removeItem(SERVER_ID_KEY);
+    } catch {
+      /* ignore */
+    }
+  },
+};
 
 export function mountUi(editor: Editor, store: Store): void {
   const statusEl = byId("app-status");
-  const setStatus = (text: string, kind: StatusKind = "info") => {
+  const setStatus: SetStatus = (text, kind = "info") => {
     statusEl.textContent = text;
     statusEl.className = `status ${kind}`;
   };
@@ -52,16 +61,34 @@ export function mountUi(editor: Editor, store: Store): void {
   store.onAutosave = (ok) =>
     ok ? setStatus("All changes saved in this browser", "ok") : setStatus("Autosave failed: browser storage full or disabled", "error");
 
-  if (API_ENABLED) {
-    api.health().then(
-      () => setStatus("Server connected", "ok"),
-      () => setStatus("Server unreachable: work is still autosaved in this browser", "error"),
-    );
-  } else {
-    setStatus("Preview mode: work autosaves in this browser", "info");
-  }
+  if (!API_ENABLED) setStatus("Preview mode: work autosaves in this browser", "info");
 
   editor.setTool("select");
+  void openFromUrl(editor, store, setStatus);
+}
+
+/** editor.html?map=<id> opens a map saved in the user's account. */
+async function openFromUrl(editor: Editor, store: Store, setStatus: SetStatus): Promise<void> {
+  const id = new URLSearchParams(location.search).get("map");
+  if (!id) return;
+  history.replaceState(null, "", location.pathname); // tidy the address bar
+  if (!API_ENABLED) return;
+
+  await session.ready;
+  if (!session.user && !(await openAuthDialog("login"))) {
+    setStatus("Log in to open maps saved in your account", "info");
+    return;
+  }
+  try {
+    setStatus("Opening map…");
+    const saved = await api.getMap(id);
+    store.replaceDoc(parseDoc(saved.doc));
+    cloud.id = saved.id;
+    editor.fitToSheet();
+    setStatus(`Opened "${saved.title}" from your account`, "ok");
+  } catch (err) {
+    setStatus(`Couldn't open that map: ${(err as Error).message}`, "error");
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -354,6 +381,7 @@ function mountTopBar(editor: Editor, store: Store, setStatus: (t: string, k?: St
   byId("btn-new").addEventListener("click", () => {
     if (!confirm("Start a new blank map?\n\nThe current map is replaced (you can still Undo, or Export it first to keep a copy).")) return;
     store.newDoc();
+    cloud.id = null;
     editor.fitToSheet();
     setStatus("New map started", "ok");
   });
@@ -365,6 +393,7 @@ function mountTopBar(editor: Editor, store: Store, setStatus: (t: string, k?: St
     if (!file) return;
     try {
       store.replaceDoc(await importJson(file));
+      cloud.id = null;
       editor.fitToSheet();
       setStatus(`Opened "${store.doc.title}"`, "ok");
     } catch (err) {
@@ -387,16 +416,36 @@ function mountTopBar(editor: Editor, store: Store, setStatus: (t: string, k?: St
     }
   });
 
-  byId("btn-save").addEventListener("click", async () => {
+  /** Save to the user's account: update the existing copy, or create one. */
+  const save = byId<HTMLButtonElement>("btn-save");
+  save.addEventListener("click", async () => {
     if (!API_ENABLED) {
       setStatus("Preview mode: your map autosaves in this browser. Use Export to keep a file.", "info");
       return;
     }
+    await session.ready;
+    if (!session.user && !(await openAuthDialog("login"))) return;
+
+    save.disabled = true;
+    setStatus("Saving…");
     try {
-      const saved = await api.createMap({ title: store.doc.title, doc: store.doc });
-      setStatus(`Saved "${saved.title}" to the server`, "ok");
+      let saved: MapSummary | null = null;
+      const id = cloud.id;
+      if (id) {
+        try {
+          saved = await api.updateMap(id, store.doc);
+        } catch (err) {
+          // Deleted elsewhere, or belongs to a different account: save as new.
+          if (!(err instanceof ApiError && err.status === 404)) throw err;
+        }
+      }
+      saved ??= await api.createMap(store.doc);
+      cloud.id = saved.id;
+      setStatus(`Saved "${saved.title}" to your account`, "ok");
     } catch (err) {
       setStatus(`Save failed: ${(err as Error).message}`, "error");
+    } finally {
+      save.disabled = false;
     }
   });
 

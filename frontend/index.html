@@ -3,112 +3,215 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CARTEX: build your own topographic maps for games." />
+    <meta name="description" content="CARTEX: build your own topographic maps for games. Roads, rivers, woods, contours, distances and grid references." />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#0b2422" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>CARTEX</title>
+    <title>CARTEX · Build the ground you play on</title>
   </head>
-  <body>
+  <body class="app-home">
     <!--
-      Layout:
-        header  : brand, map title, undo/redo, file actions
-        nav     : tool rail (left)
-        main    : the map canvas + status bar
-        aside   : tool options, selected feature, sheet settings (right)
-      Everything interactive is wired up in src/ui/ui.ts.
+      Home page. Sections:
+        header    : logo, nav, sound toggle, account, "Open builder"
+        hero      : headline + a live render of the example map on a "desk"
+        features  : what the builder can do
+        steps     : how it works
+        maps      : your saved maps (needs login) + "continue where you left off"
+        feedback  : feedback form + update emails sign-up
+        privacy   : what we store and why
+      Behaviour: src/home.ts. Styles: src/styles/home.css.
     -->
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">◬</span>
+    <header class="site-header surface">
+      <a class="brand" href="./">
+        <span class="brand-logo" data-logo></span>
         <span class="brand-name">CARTEX</span>
-      </div>
-
-      <input id="doc-title" class="doc-title" type="text" aria-label="Map title" spellcheck="false" />
-
-      <nav class="topbar-actions" aria-label="File">
-        <button type="button" class="btn btn-icon" id="btn-undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-        <button type="button" class="btn btn-icon" id="btn-redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
-        <span class="sep" aria-hidden="true"></span>
-        <button type="button" class="btn btn-ghost" id="btn-new">New</button>
-        <button type="button" class="btn btn-ghost" id="btn-open">Open…</button>
-        <button type="button" class="btn btn-ghost" id="btn-export-json" title="Download a .cartex.json file you can open later">Export file</button>
-        <button type="button" class="btn btn-ghost" id="btn-export-png" title="Download the whole map as a PNG image">Export PNG</button>
-        <button type="button" class="btn btn-primary" id="btn-save">Save</button>
-        <input type="file" id="file-input" accept=".json,application/json" hidden />
+      </a>
+      <nav class="site-nav" aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#maps">Your maps</a>
+        <a href="#feedback">Feedback</a>
       </nav>
+      <div class="header-actions">
+        <button type="button" class="btn btn-icon btn-quiet" id="btn-sound"></button>
+        <div id="account"></div>
+        <a class="btn btn-primary" href="./editor.html">Open builder</a>
+      </div>
     </header>
 
-    <div class="workspace">
-      <nav class="toolrail" id="toolrail" aria-label="Drawing tools"></nav>
-
-      <main class="stage">
-        <canvas id="canvas" tabindex="0" aria-label="Map editor canvas"></canvas>
-        <div class="zoom-controls">
-          <button type="button" class="btn btn-icon" id="btn-zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
-          <button type="button" class="btn btn-icon" id="btn-zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
-          <button type="button" class="btn btn-icon" id="btn-zoom-fit" title="Fit map (0)" aria-label="Fit map">⤢</button>
-        </div>
-        <div class="statusbar">
-          <span id="status-hint" class="status-hint"></span>
-          <span id="status-pos" class="status-pos"></span>
-          <span id="status-scale" class="status-scale"></span>
-        </div>
-      </main>
-
-      <aside class="panel" aria-label="Properties">
-        <section class="panel-section" id="tool-options"></section>
-        <section class="panel-section" id="properties"></section>
-
-        <section class="panel-section">
-          <h2 class="panel-title">Map sheet</h2>
-          <div class="field-row">
-            <label class="field"><span class="field-label">Width (m)</span>
-              <input id="doc-width" type="number" min="100" max="50000" step="100" /></label>
-            <label class="field"><span class="field-label">Height (m)</span>
-              <input id="doc-height" type="number" min="100" max="50000" step="100" /></label>
+    <main>
+      <!-- ============ HERO ============ -->
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span> Topographic map builder</p>
+          <h1>Build the ground<br />you <span class="accent">play</span> on.</h1>
+          <p class="lead">
+            Start with a blank sheet. Lay roads, rivers, woods, buildings and contour lines, and they're drawn in a
+            classic surveyed-map style. Measure distances and bearings, call out grid references, and export a map
+            your team can actually use.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-lg" href="./editor.html">Start a map</a>
+            <a class="btn btn-ghost btn-lg" href="#features">See what it does</a>
           </div>
-          <label class="field"><span class="field-label">Grid square</span>
-            <select id="doc-grid">
-              <option value="10">10 m</option>
-              <option value="25">25 m</option>
-              <option value="50">50 m</option>
-              <option value="100">100 m</option>
-              <option value="250">250 m</option>
-              <option value="500">500 m</option>
-              <option value="1000">1 km</option>
-            </select>
-          </label>
 
-          <h2 class="panel-title">Show</h2>
-          <label class="toggle"><input type="checkbox" id="view-grid" /> Grid</label>
-          <label class="toggle"><input type="checkbox" id="view-contours" /> Contours</label>
-          <label class="toggle"><input type="checkbox" id="view-labels" /> Names &amp; labels</label>
+          <a class="continue-card surface" id="continue-card" href="./editor.html" hidden>
+            <span class="continue-label">Continue where you left off</span>
+            <span class="continue-title" id="continue-title"></span>
+            <span class="continue-meta" id="continue-meta"></span>
+          </a>
+        </div>
 
-          <h2 class="panel-title">Snapping</h2>
-          <label class="toggle"><input type="checkbox" id="snap-points" /> Snap to existing points</label>
-          <label class="toggle"><input type="checkbox" id="snap-grid" /> Snap to grid (¹⁄₁₀ square)</label>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="lamp"></div>
+          <div class="floor"></div>
+          <div class="sheet">
+            <canvas id="hero-map"></canvas>
+          </div>
+        </div>
+      </section>
 
-          <details class="help">
-            <summary>Controls &amp; shortcuts</summary>
-            <dl>
-              <dt>Pan</dt><dd>Right-drag, middle-drag, or Space + drag</dd>
-              <dt>Zoom</dt><dd>Mouse wheel · + / − · 0 to fit</dd>
-              <dt>Tools</dt><dd>V R S H C F L B T M</dd>
-              <dt>Finish line</dt><dd>Double-click or Enter</dd>
-              <dt>Straight angles</dt><dd>Hold Shift while drawing</dd>
-              <dt>Remove last point</dt><dd>Backspace while drawing</dd>
-              <dt>Cancel</dt><dd>Esc</dd>
-              <dt>Delete</dt><dd>Delete / Backspace</dd>
-              <dt>Nudge</dt><dd>Arrow keys (Shift = 10 m)</dd>
-              <dt>Undo / Redo</dt><dd>Ctrl+Z / Ctrl+Y</dd>
-            </dl>
-          </details>
-        </section>
+      <!-- ============ FEATURES ============ -->
+      <section id="features" class="section">
+        <div class="section-head">
+          <p class="eyebrow">Features</p>
+          <h2>Everything a mission map needs</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="card surface">
+            <span class="card-icon" data-icon="road"></span>
+            <h3>Roads &amp; routes</h3>
+            <p class="muted">Main roads, lanes, tracks and footpaths that snap together at junctions, drawn with proper casings.</p>
+          </article>
+          <article class="card surface">
+            <span class="card-icon" data-icon="contour"></span>
+            <h3>Real terrain</h3>
+            <p class="muted">Contour lines with bold index heights, woodland, tree lines, rivers and lakes. Shape hills, not just paint them.</p>
+          </article>
+          <article class="card surface">
+            <span class="card-icon" data-icon="measure"></span>
+            <h3>Distances &amp; bearings</h3>
+            <p class="muted">Live lengths while you draw, a measuring tape with compass bearings, plus areas and perimeters.</p>
+          </article>
+          <article class="card surface">
+            <span class="card-icon" data-icon="select"></span>
+            <h3>Grid references</h3>
+            <p class="muted">A numbered map grid and 6-figure grid refs under your cursor. "Rally at 034 127" just works.</p>
+          </article>
+          <article class="card surface">
+            <span class="card-icon" data-icon="building"></span>
+            <h3>Print-ready export</h3>
+            <p class="muted">Export a high-resolution PNG with title, scale bar and north arrow, or a map file to edit later.</p>
+          </article>
+          <article class="card surface">
+            <span class="card-icon" data-icon="water"></span>
+            <h3>Saved to your account</h3>
+            <p class="muted">Work autosaves as you go. Log in to keep your maps in your account and open them anywhere.</p>
+          </article>
+        </div>
+      </section>
 
-        <div class="status" id="app-status" role="status"></div>
-      </aside>
-    </div>
+      <!-- ============ HOW IT WORKS ============ -->
+      <section class="section">
+        <div class="steps surface">
+          <div class="step">
+            <span class="step-num">01</span>
+            <h3>Sketch the land</h3>
+            <p class="muted">Set your sheet size, then shape hills with contours and drop in woods, lakes and rivers.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">02</span>
+            <h3>Lay the routes</h3>
+            <p class="muted">Add roads, tracks and paths, then buildings and names. Snapping keeps everything joined up.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">03</span>
+            <h3>Brief your team</h3>
+            <p class="muted">Measure the approach, note the grid refs, and export the sheet for your briefing.</p>
+          </div>
+        </div>
+      </section>
 
-    <script type="module" src="/src/main.ts"></script>
+      <!-- ============ YOUR MAPS ============ -->
+      <section id="maps" class="section">
+        <div class="section-head">
+          <p class="eyebrow">Your maps</p>
+          <h2>Pick up where you left off</h2>
+        </div>
+        <div id="maps-body" class="maps-body"></div>
+      </section>
+
+      <!-- ============ FEEDBACK + UPDATES ============ -->
+      <section id="feedback" class="section">
+        <div class="section-head">
+          <p class="eyebrow">Get in touch</p>
+          <h2>Help shape CARTEX</h2>
+        </div>
+        <div class="form-grid">
+          <form id="feedback-form" class="card surface stack">
+            <h3>Send feedback</h3>
+            <p class="muted small">Bugs, ideas, tools you want next. We read everything.</p>
+            <label class="field">
+              <span class="field-label">What's on your mind?</span>
+              <textarea name="message" required minlength="3" maxlength="4000" placeholder="I'd love a tool for…"></textarea>
+            </label>
+            <label class="field">
+              <span class="field-label">Email (optional)</span>
+              <input name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" />
+            </label>
+            <label class="toggle">
+              <input type="checkbox" name="contactOk" />
+              <span>You may email me about this feedback</span>
+            </label>
+            <button class="btn btn-primary" type="submit">Send feedback</button>
+            <p class="form-status" role="status"></p>
+          </form>
+
+          <form id="subscribe-form" class="card surface stack">
+            <h3>Get updates</h3>
+            <p class="muted small">New tools, map features and launch news, a few times a year. No spam; unsubscribe any time.</p>
+            <label class="field">
+              <span class="field-label">Email</span>
+              <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" />
+            </label>
+            <label class="toggle">
+              <input type="checkbox" name="consent" required />
+              <span>I agree to receive CARTEX update emails. (<a href="#privacy">Privacy</a>)</span>
+            </label>
+            <button class="btn btn-primary" type="submit">Sign me up</button>
+            <p class="form-status" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============ PRIVACY ============ -->
+      <section id="privacy" class="section narrow">
+        <div class="card surface prose">
+          <h2>Privacy, in plain English</h2>
+          <ul>
+            <li><strong>Account:</strong> we store your email, name and the maps you save, only to run your account. Passwords are stored as one-way hashes, never as text.</li>
+            <li><strong>Feedback:</strong> we store your message, plus your email only if you choose to add it.</li>
+            <li><strong>Update emails:</strong> only if you tick the box. Every email has an unsubscribe link.</li>
+            <li><strong>In your browser:</strong> unsaved work and preferences (like click sounds) are kept in your browser's local storage, not on our servers.</li>
+            <li><strong>No tracking:</strong> no ads, no third-party trackers, no selling data.</li>
+            <li><strong>Delete anytime:</strong> delete your account from the account menu; your maps go with it.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand" href="./">
+        <span class="brand-logo" data-logo></span>
+        <span class="brand-name">CARTEX</span>
+      </a>
+      <p class="muted small">Build the ground you play on.</p>
+      <nav class="footer-nav">
+        <a href="./editor.html">Builder</a>
+        <a href="#feedback">Feedback</a>
+        <a href="#privacy">Privacy</a>
+      </nav>
+    </footer>
+
+    <script type="module" src="/src/home.ts"></script>
   </body>
 </html>

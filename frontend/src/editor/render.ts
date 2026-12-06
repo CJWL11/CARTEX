@@ -62,19 +62,28 @@ export function renderMap(
   opts: RenderOptions,
 ): void {
   g.save();
-  g.fillStyle = opts.forExport ? c.paper : c.desk;
+  if (opts.forExport) {
+    g.fillStyle = c.paper;
+  } else {
+    // The "room": a pool of light in the middle, corners fading into shadow.
+    const light = g.createRadialGradient(w / 2, h * 0.42, 0, w / 2, h * 0.42, Math.max(w, h) * 0.8);
+    light.addColorStop(0, c.deskLight);
+    light.addColorStop(0.55, c.desk);
+    light.addColorStop(1, c.deskDark);
+    g.fillStyle = light;
+  }
   g.fillRect(0, 0, w, h);
 
   const o = cam.toScreen({ x: 0, y: 0 });
   const sw = doc.width * cam.scale;
   const sh = doc.height * cam.scale;
 
-  // Paper sheet with a soft drop shadow.
+  // Paper sheet lifted off the desk with a deep, soft shadow.
   g.save();
   if (!opts.forExport) {
-    g.shadowColor = "rgba(46, 36, 25, 0.25)";
-    g.shadowBlur = 18;
-    g.shadowOffsetY = 4;
+    g.shadowColor = "rgba(0, 0, 0, 0.55)";
+    g.shadowBlur = 48;
+    g.shadowOffsetY = 22;
   }
   g.fillStyle = c.paper;
   g.fillRect(o.x, o.y, sw, sh);
