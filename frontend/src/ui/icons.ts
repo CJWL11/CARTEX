@@ -10,7 +10,8 @@ const svg = (body: string, join: "round" | "miter" | "bevel" = "round") =>
 
 export const ICONS: Record<ToolId, string> = {
   select: svg('<path d="M5 3l14 8-6 2-2 6z"/>'),
-  road: svg('<path d="M4 21C4 14 12 12 12 3M12 21c0-7 8-9 8-18"/><path d="M8 21C8 14 16 12 16 3" stroke-dasharray="2 3"/>'),
+  // Road: a winding road narrowing into the distance, with a dashed centre line.
+  road: svg('<path d="M1.5 20.6C5.5 20 9 18.6 9.4 16.6c.4-2-2.4-3.4-1-5.6C9.8 8.6 14 6.2 19.5 4.4" stroke-width="1.6"/><path d="M16.2 21.2c1.6-2 2-4.2.4-5.8-1.6-1.6-4.6-2.4-4.4-4.8.2-2.4 3.4-4.4 7.3-6.2" stroke-width="1.6"/><path d="M12.6 21c1.5-1.6 1.5-3.5.1-4.7-1.4-1.3-3.4-2.4-2.9-4.6.4-2 3.3-4.2 7.4-6.2" stroke-width="1.3" stroke-dasharray="1.9 1.9" stroke-linecap="butt"/>', "bevel"),
   // River: a winding channel between two banks, with reeds (cattails) on the bank.
   river: svg('<path d="M2 14.6c2.6-.6 4.4.4 6.3-.9 1.6-1.1 2-2.9 4.3-3.1 1.8-.2 3 .7 4.6.4"/><path d="M2 19.2c3.4.2 5.6-.6 7.6-2.2 1.5-1.2 2.6-2.4 4.8-2.5 2.3-.1 3.8.8 7.6-.2"/><path d="M7.6 17.1h2.2M13.4 13.2l1.6-.3" stroke-width="1.3"/><path d="M19.4 12.6V3.6M5.6 12.2V6.8M19.4 10c-.6-1.4-1.8-2.4-3-2.8" stroke-width="1.4"/><rect x="18.3" y="4.6" width="2.2" height="4.4" rx="1.1" fill="currentColor" stroke="none"/><rect x="4.7" y="7.4" width="1.8" height="3.2" rx=".9" fill="currentColor" stroke="none"/>', "bevel"),
   // Tree line: a row of round-headed trees on trunks, on slightly uneven ground.
