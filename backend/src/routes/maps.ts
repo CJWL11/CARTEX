@@ -14,6 +14,7 @@ import { z } from "zod";
 import { mapStore } from "../services/mapStore.js";
 import { HttpError } from "../middleware/errors.js";
 import { strictLimiter } from "../middleware/security.js";
+import { MapDocSchema } from "../schemas/mapDoc.js";
 
 export const mapsRouter = Router();
 
@@ -21,24 +22,11 @@ export const mapsRouter = Router();
 
 const IdParam = z.object({ id: z.uuid() });
 
-const LngLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
-
 // strictObject = reject unknown fields instead of silently storing them.
 const NewMapBody = z.strictObject({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(2000).default(""),
-  view: z.object({
-    center: LngLat,
-    zoom: z.number().min(0).max(22),
-  }),
-  features: z
-    .object({
-      type: z.literal("FeatureCollection"),
-      // Detailed GeoJSON validation comes with the drawing tools.
-      // For now: cap the count so nobody can upload a gigantic payload.
-      features: z.array(z.unknown()).max(5000),
-    })
-    .default({ type: "FeatureCollection", features: [] }),
+  doc: MapDocSchema, // the full map, validated field by field
 });
 
 // ---- Routes -------------------------------------------------------------

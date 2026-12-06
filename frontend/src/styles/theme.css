@@ -1,37 +1,32 @@
 /* ==================================================================
    CARTEX theme: white/cream with a pop of brown.
 
-   Every colour is defined ONCE here as a CSS variable. To change the
-   look of the whole site, edit these values; nothing else needs touching.
-   The same palette is mirrored in src/map/palette.ts for the map itself.
+   Every UI colour is a CSS variable defined ONCE here. Map colours live
+   in src/editor/palette.ts.
    ================================================================== */
 :root {
-  /* Base: warm paper tones */
-  --cream-50: #fdfbf6; /* lightest, cards/panels */
+  --cream-50: #fdfbf6; /* panels, top bar */
   --cream-100: #f8f3e8; /* page background */
-  --cream-200: #f1e9d6; /* borders, subtle fills */
+  --cream-200: #f1e9d6; /* subtle fills, borders */
   --cream-300: #e4d7bb; /* dividers */
 
-  /* Accent: the "pop of brown" */
-  --brown-400: #b88a5a; /* soft brown, hover/secondary */
-  --brown-500: #8b5a2b; /* main accent, buttons, highlights */
-  --brown-700: #5c3a1b; /* deep brown, pressed states, headings */
+  --brown-400: #b88a5a; /* soft brown: hover, focus */
+  --brown-500: #8b5a2b; /* main accent */
+  --brown-700: #5c3a1b; /* deep brown: headings, pressed */
 
-  /* Text */
-  --ink: #2e2419; /* near-black with a warm tint */
+  --ink: #2e2419;
   --ink-muted: #7a6a58;
 
-  /* Feedback */
   --ok: #5b7a3a;
   --error: #a33b2b;
 
-  /* Shape & type */
   --radius: 8px;
-  --shadow: 0 1px 2px rgb(46 36 25 / 8%), 0 4px 12px rgb(46 36 25 / 6%);
+  --shadow: 0 1px 2px rgb(46 36 25 / 8%), 0 4px 12px rgb(46 36 25 / 8%);
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
   --topbar-h: 56px;
-  --panel-w: 260px;
+  --rail-w: 76px;
+  --panel-w: 280px;
 }
 
 * {
@@ -42,9 +37,11 @@ html,
 body {
   margin: 0;
   height: 100%;
+  overflow: hidden;
   background: var(--cream-100);
   color: var(--ink);
   font-family: var(--font-body);
+  font-size: 14px;
 }
 
 /* ---------- Top bar ---------- */
@@ -52,16 +49,16 @@ body {
   height: var(--topbar-h);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 16px;
   padding: 0 16px;
   background: var(--cream-50);
   border-bottom: 3px solid var(--brown-500); /* the brown "pop" */
 }
-
 .brand {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 .brand-mark {
   color: var(--brown-500);
@@ -74,20 +71,51 @@ body {
   letter-spacing: 0.12em;
   color: var(--brown-700);
 }
+.doc-title {
+  flex: 1;
+  min-width: 120px;
+  max-width: 360px;
+  font: 600 16px var(--font-display);
+  color: var(--brown-700);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 6px 10px;
+}
+.doc-title:hover {
+  border-color: var(--cream-300);
+}
+.doc-title:focus {
+  outline: none;
+  border-color: var(--brown-400);
+  background: #fff;
+}
 .topbar-actions {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.sep {
+  width: 1px;
+  height: 24px;
+  background: var(--cream-300);
+  margin: 0 4px;
 }
 
 /* ---------- Buttons ---------- */
 .btn {
   font: inherit;
-  font-size: 14px;
-  padding: 7px 14px;
+  padding: 7px 12px;
   border-radius: var(--radius);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .btn-primary {
   background: var(--brown-500);
@@ -104,7 +132,31 @@ body {
 .btn-ghost:hover {
   border-color: var(--brown-400);
 }
-.btn:focus-visible {
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  background: var(--cream-50);
+  border-color: var(--cream-300);
+  color: var(--brown-700);
+}
+.btn-icon:hover:not(:disabled) {
+  border-color: var(--brown-400);
+}
+.btn-danger {
+  margin-top: 12px;
+  width: 100%;
+  background: transparent;
+  border-color: #e3c2bb;
+  color: var(--error);
+}
+.btn-danger:hover {
+  background: #fbeeea;
+}
+.btn:focus-visible,
+.tool-btn:focus-visible {
   outline: 2px solid var(--brown-400);
   outline-offset: 2px;
 }
@@ -115,17 +167,113 @@ body {
   height: calc(100% - var(--topbar-h));
 }
 
-.panel {
-  width: var(--panel-w);
+/* Tool rail (left) */
+.toolrail {
+  width: var(--rail-w);
   flex-shrink: 0;
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
   background: var(--cream-50);
   border-right: 1px solid var(--cream-200);
   overflow-y: auto;
 }
+.tool-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--brown-700);
+  font: 600 10px var(--font-body);
+  cursor: pointer;
+}
+.tool-btn:hover {
+  background: var(--cream-200);
+}
+.tool-btn.active {
+  background: var(--brown-500);
+  color: var(--cream-50);
+}
+.tool-key {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  font-size: 9px;
+  opacity: 0.55;
+}
+
+/* Canvas area */
+.stage {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+#canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* we handle panning ourselves */
+  outline: none;
+}
+.zoom-controls {
+  position: absolute;
+  right: 14px;
+  bottom: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+}
+.statusbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  background: rgb(253 251 246 / 92%);
+  border-top: 1px solid var(--cream-300);
+}
+.status-hint {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status-pos,
+.status-scale {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--brown-700);
+}
+
+/* Side panel (right) */
+.panel {
+  width: var(--panel-w);
+  flex-shrink: 0;
+  padding: 14px 16px 24px;
+  background: var(--cream-50);
+  border-left: 1px solid var(--cream-200);
+  overflow-y: auto;
+}
+.panel-section + .panel-section {
+  margin-top: 18px;
+}
 .panel-title {
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--brown-700);
@@ -133,29 +281,164 @@ body {
   padding-bottom: 4px;
   border-bottom: 1px solid var(--cream-300);
 }
-.panel-title:first-child {
+.panel-section > .panel-title:first-child {
   margin-top: 0;
+}
+.prop-kind {
+  font: 700 15px var(--font-display);
+  color: var(--brown-500);
+  margin-bottom: 8px;
+}
+
+/* Form fields */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.field-label {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.field-row {
+  display: flex;
+  gap: 8px;
+}
+.field-row .field {
+  flex: 1;
+  min-width: 0;
+}
+.field input,
+.field select {
+  font: inherit;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--cream-300);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--brown-400);
+  box-shadow: 0 0 0 2px rgb(184 138 90 / 25%);
 }
 .toggle {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 0;
-  font-size: 14px;
+  padding: 3px 0;
   cursor: pointer;
 }
-.toggle input {
+.toggle input,
+.road-option input {
   accent-color: var(--brown-500);
 }
 .muted {
   color: var(--ink-muted);
-  font-size: 13px;
+}
+.small {
+  font-size: 12px;
+  line-height: 1.45;
 }
 
-.status {
-  margin-top: 24px;
+/* Road type picker */
+.road-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.road-option {
+  display: grid;
+  grid-template-columns: auto 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.road-option:hover {
+  background: var(--cream-200);
+}
+.road-swatch {
+  height: 8px;
+  border-radius: 4px;
+  border: 1.5px solid #5c4330;
+}
+.road-major {
+  background: #e39a52;
+}
+.road-secondary {
+  background: #f2d27e;
+}
+.road-minor {
+  background: #fff;
+}
+.road-track {
+  background: #fbf7ee;
+  border-style: dashed;
+  border-color: #8b5a2b;
+}
+.road-path {
+  height: 0;
+  border: none;
+  border-top: 2px dashed #8b5a2b;
+  border-radius: 0;
+}
+
+/* Feature stats */
+.stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  background: var(--cream-100);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.stats dt {
+  color: var(--ink-muted);
+}
+.stats dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--brown-700);
+}
+
+/* Shortcut help */
+.help {
+  margin-top: 16px;
   font-size: 12px;
-  padding: 6px 10px;
+}
+.help summary {
+  cursor: pointer;
+  color: var(--brown-500);
+  font-weight: 600;
+}
+.help dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+}
+.help dt {
+  color: var(--ink-muted);
+}
+.help dd {
+  margin: 0;
+}
+
+/* Status message */
+.status {
+  margin-top: 20px;
+  font-size: 12px;
+  padding: 7px 10px;
   border-radius: var(--radius);
   background: var(--cream-200);
   color: var(--ink-muted);
@@ -167,31 +450,23 @@ body {
   color: var(--error);
 }
 
-#map {
-  flex: 1;
-  position: relative;
-}
-
-/* ---------- MapLibre control tweaks to match theme ---------- */
-.maplibregl-ctrl-group {
-  background: var(--cream-50) !important;
-  box-shadow: var(--shadow) !important;
-}
-.maplibregl-ctrl-scale {
-  background: rgb(253 251 246 / 85%) !important;
-  border-color: var(--brown-700) !important;
-  color: var(--brown-700) !important;
-}
-
-/* Small screens: panel collapses above the map */
-@media (max-width: 720px) {
-  .workspace {
-    flex-direction: column;
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1100px) {
+  .topbar-actions .btn-ghost {
+    padding: 7px 8px;
   }
+}
+@media (max-width: 900px) {
+  :root {
+    --panel-w: 240px;
+  }
+  .brand-name,
+  #btn-export-json {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
   .panel {
-    width: 100%;
-    max-height: 35%;
-    border-right: none;
-    border-bottom: 1px solid var(--cream-200);
+    display: none; /* editor is best on a larger screen; canvas + tools stay usable */
   }
 }

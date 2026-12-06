@@ -7,6 +7,7 @@
  * real IP address never appears in the website's code, so nobody can
  * find it by reading the page source. Never put an IP address here.
  */
+import type { MapDoc } from "../editor/types";
 
 const API_BASE = "/api";
 
@@ -58,9 +59,6 @@ export interface MapSummary {
 export const api = {
   health: () => request<{ status: string }>("/health"),
   listMaps: () => request<MapSummary[]>("/v1/maps"),
-  createMap: (body: {
-    title: string;
-    description?: string;
-    view: { center: [number, number]; zoom: number };
-  }) => request<MapSummary>("/v1/maps", { method: "POST", body: JSON.stringify(body) }),
+  createMap: (body: { title: string; description?: string; doc: MapDoc }) =>
+    request<MapSummary>("/v1/maps", { method: "POST", body: JSON.stringify(body) }),
 };

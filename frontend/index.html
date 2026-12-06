@@ -3,44 +3,110 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CARTEX: design custom topographic maps for your games." />
-    <!-- Don't send our URL to other sites when users click external links. -->
+    <meta name="description" content="CARTEX: build your own topographic maps for games." />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>CARTEX</title>
   </head>
   <body>
     <!--
-      Page layout:
-        header  : brand + top actions
-        aside   : tool panel (layers, drawing tools; to be built)
-        main    : the map itself
+      Layout:
+        header  : brand, map title, undo/redo, file actions
+        nav     : tool rail (left)
+        main    : the map canvas + status bar
+        aside   : tool options, selected feature, sheet settings (right)
+      Everything interactive is wired up in src/ui/ui.ts.
     -->
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">◬</span>
         <span class="brand-name">CARTEX</span>
       </div>
-      <nav class="topbar-actions">
-        <button type="button" class="btn btn-ghost" id="btn-new">New map</button>
+
+      <input id="doc-title" class="doc-title" type="text" aria-label="Map title" spellcheck="false" />
+
+      <nav class="topbar-actions" aria-label="File">
+        <button type="button" class="btn btn-icon" id="btn-undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+        <button type="button" class="btn btn-icon" id="btn-redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button type="button" class="btn btn-ghost" id="btn-new">New</button>
+        <button type="button" class="btn btn-ghost" id="btn-open">Open…</button>
+        <button type="button" class="btn btn-ghost" id="btn-export-json" title="Download a .cartex.json file you can open later">Export file</button>
+        <button type="button" class="btn btn-ghost" id="btn-export-png" title="Download the whole map as a PNG image">Export PNG</button>
         <button type="button" class="btn btn-primary" id="btn-save">Save</button>
+        <input type="file" id="file-input" accept=".json,application/json" hidden />
       </nav>
     </header>
 
     <div class="workspace">
-      <aside class="panel" aria-label="Map tools">
-        <h2 class="panel-title">Layers</h2>
-        <label class="toggle"><input type="checkbox" data-layer-group="contours" checked /> Contours</label>
-        <label class="toggle"><input type="checkbox" data-layer-group="hillshade" checked /> Hillshade</label>
-        <label class="toggle"><input type="checkbox" data-layer-group="labels" checked /> Labels</label>
+      <nav class="toolrail" id="toolrail" aria-label="Drawing tools"></nav>
 
-        <h2 class="panel-title">Tools</h2>
-        <p class="muted">Drawing tools (markers, routes, zones) come next.</p>
+      <main class="stage">
+        <canvas id="canvas" tabindex="0" aria-label="Map editor canvas"></canvas>
+        <div class="zoom-controls">
+          <button type="button" class="btn btn-icon" id="btn-zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button type="button" class="btn btn-icon" id="btn-zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+          <button type="button" class="btn btn-icon" id="btn-zoom-fit" title="Fit map (0)" aria-label="Fit map">⤢</button>
+        </div>
+        <div class="statusbar">
+          <span id="status-hint" class="status-hint"></span>
+          <span id="status-pos" class="status-pos"></span>
+          <span id="status-scale" class="status-scale"></span>
+        </div>
+      </main>
 
-        <div class="status" id="api-status" role="status">Checking server…</div>
+      <aside class="panel" aria-label="Properties">
+        <section class="panel-section" id="tool-options"></section>
+        <section class="panel-section" id="properties"></section>
+
+        <section class="panel-section">
+          <h2 class="panel-title">Map sheet</h2>
+          <div class="field-row">
+            <label class="field"><span class="field-label">Width (m)</span>
+              <input id="doc-width" type="number" min="100" max="50000" step="100" /></label>
+            <label class="field"><span class="field-label">Height (m)</span>
+              <input id="doc-height" type="number" min="100" max="50000" step="100" /></label>
+          </div>
+          <label class="field"><span class="field-label">Grid square</span>
+            <select id="doc-grid">
+              <option value="10">10 m</option>
+              <option value="25">25 m</option>
+              <option value="50">50 m</option>
+              <option value="100">100 m</option>
+              <option value="250">250 m</option>
+              <option value="500">500 m</option>
+              <option value="1000">1 km</option>
+            </select>
+          </label>
+
+          <h2 class="panel-title">Show</h2>
+          <label class="toggle"><input type="checkbox" id="view-grid" /> Grid</label>
+          <label class="toggle"><input type="checkbox" id="view-contours" /> Contours</label>
+          <label class="toggle"><input type="checkbox" id="view-labels" /> Names &amp; labels</label>
+
+          <h2 class="panel-title">Snapping</h2>
+          <label class="toggle"><input type="checkbox" id="snap-points" /> Snap to existing points</label>
+          <label class="toggle"><input type="checkbox" id="snap-grid" /> Snap to grid (¹⁄₁₀ square)</label>
+
+          <details class="help">
+            <summary>Controls &amp; shortcuts</summary>
+            <dl>
+              <dt>Pan</dt><dd>Right-drag, middle-drag, or Space + drag</dd>
+              <dt>Zoom</dt><dd>Mouse wheel · + / − · 0 to fit</dd>
+              <dt>Tools</dt><dd>V R S H C F L B T M</dd>
+              <dt>Finish line</dt><dd>Double-click or Enter</dd>
+              <dt>Straight angles</dt><dd>Hold Shift while drawing</dd>
+              <dt>Remove last point</dt><dd>Backspace while drawing</dd>
+              <dt>Cancel</dt><dd>Esc</dd>
+              <dt>Delete</dt><dd>Delete / Backspace</dd>
+              <dt>Nudge</dt><dd>Arrow keys (Shift = 10 m)</dd>
+              <dt>Undo / Redo</dt><dd>Ctrl+Z / Ctrl+Y</dd>
+            </dl>
+          </details>
+        </section>
+
+        <div class="status" id="app-status" role="status"></div>
       </aside>
-
-      <main id="map" aria-label="Map"></main>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

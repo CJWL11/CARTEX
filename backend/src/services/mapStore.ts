@@ -1,29 +1,27 @@
 /**
- * mapStore.ts: where custom maps are saved.
+ * mapStore.ts: where saved maps are kept.
  *
  * RIGHT NOW: an in-memory store (data disappears on restart). It is
  * enough to build and test the website.
  *
- * NEXT STEP: swap this for a real database (PostgreSQL + PostGIS is the
- * standard choice for map data). Because routes only talk to the
- * `MapStore` interface, the swap won't touch any route code.
+ * NEXT STEP: swap this for a real database (PostgreSQL is the standard
+ * choice). Because routes only talk to the `MapStore` interface, the swap
+ * won't touch any route code.
  */
 import { randomUUID } from "node:crypto";
+import type { MapDoc } from "../schemas/mapDoc.js";
 
-/** A user-made map. `features` holds GeoJSON (points, lines, areas). */
 export interface CustomMap {
   id: string;
   title: string;
   description: string;
-  /** Map centre [longitude, latitude] and zoom when the map is opened. */
-  view: { center: [number, number]; zoom: number };
-  /** GeoJSON FeatureCollection of the user's markers, routes, zones... */
-  features: { type: "FeatureCollection"; features: unknown[] };
+  /** The full map: sheet size, grid and every drawn feature. */
+  doc: MapDoc;
   createdAt: string;
   updatedAt: string;
 }
 
-export type NewMap = Pick<CustomMap, "title" | "description" | "view" | "features">;
+export type NewMap = Pick<CustomMap, "title" | "description" | "doc">;
 
 export interface MapStore {
   list(): Promise<CustomMap[]>;
@@ -32,7 +30,7 @@ export interface MapStore {
 }
 
 /** Hard cap so the in-memory store can't be used to exhaust server RAM. */
-const MAX_MAPS_IN_MEMORY = 1000;
+const MAX_MAPS_IN_MEMORY = 50;
 
 class InMemoryMapStore implements MapStore {
   private maps = new Map<string, CustomMap>();

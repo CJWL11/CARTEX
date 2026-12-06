@@ -33,9 +33,9 @@ export function createApp(): express.Express {
     }),
   );
 
-  // Refuse bodies over 1 MB: stops memory-exhaustion attacks.
-  // Raise this later if map uploads genuinely need more.
-  app.use(express.json({ limit: "1mb" }));
+  // Refuse bodies over 5 MB (big maps fit; huge payloads are rejected).
+  // nginx also caps uploads at 6 MB (frontend/nginx.conf).
+  app.use(express.json({ limit: "5mb" }));
 
   // ---- Routes ----
   // Versioned (/v1/) so the API can change later without breaking old clients.

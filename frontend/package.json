@@ -10,10 +10,6 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "maplibre-contour": "^0.1.0",
-    "maplibre-gl": "^5.5.0"
-  },
   "devDependencies": {
     "typescript": "^5.8.0",
     "vite": "^6.3.0"

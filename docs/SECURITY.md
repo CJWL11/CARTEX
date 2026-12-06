@@ -55,7 +55,7 @@ check it doesn't undo any of these.
 - [ ] **CSRF protection** once cookies are used for login.
 - [ ] **Database**: separate DB user with minimal permissions; parameterised
       queries only; nightly encrypted **off-server backups**, and test restoring them.
-- [ ] **Strict GeoJSON validation** for uploaded map features.
+- [x] **Map data validation**: opened files (`frontend/src/editor/validate.ts`) and API uploads (`backend/src/schemas/mapDoc.ts`) are type-checked and size-limited; user text is never rendered as HTML.
 - [ ] **Cloudflare WAF / Bot Fight Mode** turned on in the dashboard.
 - [ ] Optional: put SSH behind Tailscale or Cloudflare Access so even port 22 closes.
 - [ ] Uptime monitoring (e.g. UptimeRobot on the public URL).

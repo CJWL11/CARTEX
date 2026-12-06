@@ -1,18 +1,22 @@
 # CARTEX
 
-**Custom topographic maps for gamers.** CARTEX lets people design their own
-maps in a classic printed-topo style (contour lines, hillshading, footpaths,
-woodland, map-sheet typography) instead of satellite imagery. Use them for
-tabletop campaigns, airsoft and milsim games, game-world planning, and more.
+**Custom topographic maps for anybody who wants their own professional looking map.** CARTEX is a 2D map *builder*.
+You don't pick a real place: you start with a blank sheet of paper and
+construct your own terrain. Lay roads, rivers, tree lines, woods, lakes,
+buildings and contour lines, and it's all drawn in a classic printed-topo
+style. Measure distances and bearings, call out grid references, and export
+the finished map. Use it for tabletop campaigns, airsoft and milsim games,
+game-world planning, and more.
 
-> Status: **foundation only.** The map renders with a cream/brown topo style,
-> the API saves basic map records, and the secure hosting setup is ready.
-> The editor tools (markers, routes, zones, export) come next.
+> Status: **editor MVP.** Drawing tools, measuring, undo/redo, autosave,
+> file export/import and PNG export all work in the browser. Server-side
+> saving and accounts come next.
 
 ---
 
 ## Contents
 
+0. [Using the editor](#0-using-the-editor)
 1. [How it fits together](#1-how-it-fits-together)
 2. [Folder layout](#2-folder-layout)
 3. [Run it on your PC (development)](#3-run-it-on-your-pc-development)
@@ -24,6 +28,32 @@ tabletop campaigns, airsoft and milsim games, game-world planning, and more.
 
 ---
 
+## 0. Using the editor
+
+| Tool | Key | How |
+|---|---|---|
+| Select | `V` | Click a feature to select. Drag to move it. Drag a square handle to reshape. Double-click an edge to add a point. `Delete` removes the feature (or just the highlighted point). |
+| Road | `R` | Click points, then double-click or `Enter` to finish. Pick main road / secondary / minor / track / footpath in the panel. |
+| River | `S` | Click along the course of the river. |
+| Tree line / hedge | `H` | Click along the line; trees are spaced automatically. |
+| Contour | `C` | Draw a line of equal height. Click the first point to close a loop round a hill. Every 50 m is drawn bold. |
+| Woodland | `F` | Click around the edge. Click the first point or press `Enter` to close. |
+| Lake | `L` | Click around the shore. |
+| Building | `B` | Drag a rectangle (`Shift` = square). Its size shows while you drag. |
+| Text | `T` | Click to place a label, then type its text. |
+| Measure | `M` | Click points to see each leg's distance and **compass bearing**, plus the total. |
+
+- **Live measurements:** while drawing, each segment shows its length, the total length and, for areas, the area.
+  Select any feature to see its length, area, perimeter or grid reference in the panel.
+- **Pan:** right-drag, middle-drag or `Space` + drag. **Zoom:** mouse wheel, `+`/`−`, or `0` to fit.
+- **Snapping:** new points snap to existing points, so roads join cleanly. Optional grid snap.
+  Hold `Shift` while drawing to lock angles to 15° steps.
+- **Grid & grid refs:** squares are numbered from the bottom-left, like a real map. The status bar
+  shows a 6-figure grid reference (10 m precision) under the cursor.
+- **Saving:** everything autosaves in your browser. **Export file** downloads a `.cartex.json`
+  you can **Open** later; **Export PNG** renders the whole sheet with title, scale bar and north arrow.
+- **Undo / Redo:** `Ctrl+Z` / `Ctrl+Y`.
+
 ## 1. How it fits together
 
 ```
@@ -33,17 +63,22 @@ tabletop campaigns, airsoft and milsim games, game-world planning, and more.
 
 | Part | Tech | Job |
 |---|---|---|
-| **Website** (`frontend/`) | TypeScript, Vite, MapLibre GL | Draws the map in the browser and hosts the editor UI. |
-| **Topo style** (`frontend/src/map/`) | MapLibre style spec + maplibre-contour | Turns raw map data into a topographic look. Contours are generated in the browser from elevation tiles. |
+| **Website** (`frontend/`) | TypeScript, Vite, HTML canvas | The map editor. Runs entirely in the browser with no outside services. |
+| **Editor** (`frontend/src/editor/`) | Plain TypeScript | Data model, drawing tools, topo renderer, undo/redo, autosave, file import/export. |
 | **API** (`backend/`) | Node 22, Express 5, zod, pino | Saves and loads users' maps. Validates everything. |
 | **Reverse proxy** (`frontend/nginx.conf`) | nginx (unprivileged) | Serves the site, forwards `/api`, adds security headers. |
 | **Tunnel** (`docker-compose.yml`) | Cloudflare Tunnel | Puts the site on the internet **without exposing the server's IP**. |
 
 **Why these choices**
-- **MapLibre GL** is the open-source standard for vector maps. It needs no
-  API keys and draws sharp at any zoom, which a printed-map look needs.
-- **Vector tiles + our own style** give full control over the look. Every
-  colour is in one file (`frontend/src/map/palette.ts`).
+- **A custom canvas editor, not a mapping library.** CARTEX maps are made-up
+  places measured in metres, not real-world latitude/longitude, so a
+  lightweight 2D editor fits better than a mapping library. It has no
+  dependencies and needs no API keys or external tile servers, and we control
+  every pixel of the topo look.
+- **Metres everywhere.** Distances, areas and grid references are real
+  numbers players can use ("enemy at grid 034 127, 450 m on bearing 072°").
+- **One renderer** draws both the live editor and the PNG export, so what you
+  see is what you get. Every map colour is in `frontend/src/editor/palette.ts`.
 - **Docker Compose** runs the same stack on any server with one command, and
   every container is locked down.
 
@@ -76,9 +111,21 @@ CARTEX/
     ├── nginx.conf          ← production web server + security headers
     ├── index.html          ← page layout
     └── src/
-        ├── main.ts         ← creates the map, wires up the UI
+        ├── main.ts         ← starts everything
         ├── api/client.ts   ← the only code that talks to the API
-        ├── map/            ← topo style, colour palette, data sources
+        ├── editor/
+        │   ├── types.ts    ← the map data model (features, sheet, limits)
+        │   ├── store.ts    ← map state, undo/redo, browser autosave
+        │   ├── editor.ts   ← canvas, mouse/keyboard, pan/zoom, snapping
+        │   ├── tools.ts    ← select, road, river, wood, building, measure…
+        │   ├── render.ts   ← draws the map in topo style
+        │   ├── palette.ts  ← map colours
+        │   ├── geometry.ts ← distances, areas, bearings, grid refs
+        │   ├── hit.ts      ← "what did I click on?"
+        │   ├── validate.ts ← safety checks for opened files
+        │   ├── io.ts       ← export/import file, export PNG
+        │   └── sample.ts   ← example map shown on first visit
+        ├── ui/             ← toolbar, side panel, status bar
         └── styles/theme.css← cream/brown theme (CSS variables)
 ```
 
@@ -103,8 +150,8 @@ cd backend && npm run dev
 # 4. Start the website (terminal 2)
 cd frontend && npm run dev
 ```
-
-Open **http://localhost:5173**. You should see a cream topographic map of the
+Open **http://localhost:5173**. On a first visit you should see the example map
+"Kestrel Valley" in the editor, and "Server connected" in the side panel.
 Lake District with brown contours, and "Server connected" in the sidebar.
 
 ### 3b. Test on GitHub (current stage: no domain or server needed)
@@ -116,7 +163,7 @@ Lake District with brown contours, and "Server connected" in the sidebar.
    the site is live at **https://cjwl11.github.io/CARTEX/**.
 
 Pages only hosts static files, so the backend isn't there. The sidebar says
-"Preview mode" and Save is disabled. Use this to check the map and the look.
+"Preview mode" and Save points you to Export. The whole editor works, and maps autosave in your browser.
 
 **Option B: Codespaces (full site + API, in your browser)**
 1. On GitHub: **Code → Codespaces → Create codespace on main**.
@@ -207,22 +254,17 @@ White/cream paper with a pop of brown, like a printed map sheet.
 | `--brown-700` | `#5C3A1B` | headings, pressed states |
 | `--ink` | `#2E2419` | body text |
 
-UI colours: `frontend/src/styles/theme.css`. Map colours: `frontend/src/map/palette.ts`.
+UI colours: `frontend/src/styles/theme.css`. Map colours: `frontend/src/editor/palette.ts`.
 
 ## 8. Roadmap
 
-- [ ] **Editor tools:** markers/POIs, routes, zones, grid overlays, text labels.
-- [ ] **Fictional maps:** blank canvas plus terrain painting, for made-up game worlds.
-- [ ] **Export:** high-res PNG/PDF with legend, scale bar, grid and title block.
-- [ ] **Database:** PostgreSQL + PostGIS, replacing the in-memory store.
-- [ ] **Accounts:** login, private and shared maps.
-- [ ] **Self-hosted tiles:** serve `.pmtiles` from the server instead of
-      OpenFreeMap and AWS terrain, so there are no outside dependencies.
+- [x] **Core builder:** roads, rivers, tree lines, contours, woods, lakes, buildings, text.
+- [x] **Measuring:** distance, bearing, area, grid references.
+- [x] **Export:** `.cartex.json` file and PNG with title, scale bar and north arrow.
 - [x] **CI:** GitHub Actions to typecheck, audit and build on every push.
 - [x] **Preview hosting:** GitHub Pages + Codespaces (section 3b).
-
-## Data credits
-
-Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
-(ODbL), served by [OpenFreeMap](https://openfreemap.org). Elevation from
-Mapzen Terrain Tiles (AWS Open Data). Attribution must stay visible on the map.
+- [ ] **Gaming markers:** objectives, spawn points, rally points and custom icons.
+- [ ] **More terrain:** cliffs, marsh, rock, fields, fences, walls, bridges, spot heights.
+- [ ] **Smarter editing:** multi-select, copy/paste, rotate buildings, curved roads, layers panel.
+- [ ] **Map collar:** legend/key, printable sheet layout, PDF export.
+- [ ] **Database + accounts:** save maps to the server, share links.
