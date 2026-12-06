@@ -24,6 +24,12 @@ const EnvSchema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
 
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+
+  // Folder for the SQLite database file. ":memory:" = throwaway (tests).
+  DATA_DIR: z.string().min(1).default("./data"),
+
+  // How long a login lasts before you have to log in again.
+  SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
@@ -55,6 +61,8 @@ export const config = Object.freeze({
     max: parsed.data.RATE_LIMIT_MAX,
   },
   logLevel: parsed.data.LOG_LEVEL,
+  dataDir: parsed.data.DATA_DIR,
+  sessionDays: parsed.data.SESSION_DAYS,
 });
 
 export type Config = typeof config;

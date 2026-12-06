@@ -14,8 +14,13 @@
 import { config } from "./config.js";
 import { logger } from "./lib/logger.js";
 import { createApp } from "./app.js";
+import { db } from "./lib/db.js";
+import { purgeExpiredSessions } from "./services/sessions.js";
 
 const app = createApp();
+
+// Clear out expired logins once an hour.
+setInterval(purgeExpiredSessions, 60 * 60 * 1000).unref();
 
 // Listen on all interfaces INSIDE the container. That is safe because
 // docker-compose publishes no ports for this container: only nginx on the
@@ -41,7 +46,7 @@ function shutdown(signal: string): void {
       logger.error({ err }, "Error during shutdown");
       process.exit(1);
     }
-    // TODO: close database connections here once a database is added.
+    db.close(); // flush and close the database file cleanly
     logger.info("Shutdown complete.");
     process.exit(0);
   });

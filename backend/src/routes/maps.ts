@@ -1,59 +1,55 @@
 /**
- * maps.ts: API routes for custom maps.
+ * maps.ts: a logged-in user's saved maps.
  *
- *   GET  /api/v1/maps       list maps
- *   GET  /api/v1/maps/:id   fetch one map
- *   POST /api/v1/maps       create a map
+ *   GET    /api/v1/maps       list my maps (summaries)
+ *   GET    /api/v1/maps/:id   one map, full document
+ *   POST   /api/v1/maps       save a new map        { doc }
+ *   PUT    /api/v1/maps/:id   overwrite a map       { doc }
+ *   DELETE /api/v1/maps/:id   delete a map
  *
  * RULE: never trust input from the browser. Every body and URL parameter
- * is checked against a zod schema before use. Anything unexpected is
- * rejected with 400 (handled in middleware/errors.ts).
+ * is checked against a zod schema before use.
  */
 import { Router } from "express";
 import { z } from "zod";
-import { mapStore } from "../services/mapStore.js";
 import { HttpError } from "../middleware/errors.js";
+import { requireAuth } from "../middleware/auth.js";
 import { strictLimiter } from "../middleware/security.js";
 import { MapDocSchema } from "../schemas/mapDoc.js";
+import { createMap, deleteMap, getMap, listMaps, updateMap } from "../services/maps.js";
 
 export const mapsRouter = Router();
-
-// ---- Validation schemas -------------------------------------------------
+mapsRouter.use(requireAuth);
 
 const IdParam = z.object({ id: z.uuid() });
+const MapBody = z.strictObject({ doc: MapDocSchema });
 
-// strictObject = reject unknown fields instead of silently storing them.
-const NewMapBody = z.strictObject({
-  title: z.string().trim().min(1).max(120),
-  description: z.string().trim().max(2000).default(""),
-  doc: MapDocSchema, // the full map, validated field by field
+mapsRouter.get("/", (_req, res) => {
+  res.json(listMaps(res.locals.user!.id));
 });
 
-// ---- Routes -------------------------------------------------------------
-
-mapsRouter.get("/", async (_req, res) => {
-  const maps = await mapStore.list();
-  // Return summaries only; full feature data comes from GET /:id.
-  res.json(
-    maps.map(({ id, title, description, createdAt, updatedAt }) => ({
-      id,
-      title,
-      description,
-      createdAt,
-      updatedAt,
-    })),
-  );
-});
-
-mapsRouter.get("/:id", async (req, res) => {
+mapsRouter.get("/:id", (req, res) => {
   const { id } = IdParam.parse(req.params);
-  const map = await mapStore.get(id);
+  const map = getMap(res.locals.user!.id, id);
   if (!map) throw new HttpError(404, "Map not found");
   res.json(map);
 });
 
-mapsRouter.post("/", strictLimiter, async (req, res) => {
-  const body = NewMapBody.parse(req.body);
-  const created = await mapStore.create(body);
-  res.status(201).json(created);
+mapsRouter.post("/", strictLimiter, (req, res) => {
+  const { doc } = MapBody.parse(req.body);
+  res.status(201).json(createMap(res.locals.user!.id, doc));
+});
+
+mapsRouter.put("/:id", strictLimiter, (req, res) => {
+  const { id } = IdParam.parse(req.params);
+  const { doc } = MapBody.parse(req.body);
+  const updated = updateMap(res.locals.user!.id, id, doc);
+  if (!updated) throw new HttpError(404, "Map not found");
+  res.json(updated);
+});
+
+mapsRouter.delete("/:id", (req, res) => {
+  const { id } = IdParam.parse(req.params);
+  if (!deleteMap(res.locals.user!.id, id)) throw new HttpError(404, "Map not found");
+  res.status(204).end();
 });

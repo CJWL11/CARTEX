@@ -32,5 +32,7 @@ jobs:
         run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - name: Build (includes type-check)
         run: npm run build
+      - name: Tests
+        run: npm test --if-present
       - name: Security audit
         run: npm audit --omit=dev --audit-level=high

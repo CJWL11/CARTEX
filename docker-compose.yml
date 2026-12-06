@@ -48,6 +48,11 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
+      DATA_DIR: /data
+    volumes:
+      # Accounts + saved maps live here and survive rebuilds/restarts.
+      # BACK IT UP (see README "Backups").
+      - cartex-data:/data
     tmpfs:
       - /tmp
     networks: [internal]
@@ -89,3 +94,7 @@ networks:
     internal: true
   # Only cloudflared joins this one, because it must reach Cloudflare.
   egress: {}
+
+volumes:
+  # Persistent storage for the SQLite database (accounts, maps, feedback).
+  cartex-data: {}

@@ -31,6 +31,11 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
 
+# Folder for the SQLite database. docker-compose mounts a persistent volume
+# here; it must belong to the unprivileged "node" user.
+RUN mkdir -p /data && chown node:node /data
+ENV DATA_DIR=/data
+
 # Never run as root. The official Node image ships a "node" user.
 USER node
 
