@@ -297,8 +297,8 @@ docker compose cp api:/data/backup.db ./cartex-$(date +%F).db
 
 ## 7. Design
 
-A dimly lit room: a dark teal backdrop, with a faint green tint only where light falls (light from above and window light across the home page), corners falling into shadow, and the home page deepening to blue further down. Home page sections slide in as you scroll.
-Panels float on it as rounded, softly lit surfaces. Text is cream and the "pop" is vermillion.
+A dimly lit room: a dark green-teal backdrop, with a faint green tint only where light falls (light from above and window light across the home page), corners falling into shadow, and the home page deepening to a darker green further down. Home page sections slide in as you scroll.
+Panels float on it as squarer, frosted-glass surfaces with bright top edges. Text is cream and the "pop" is vermillion (primary buttons, focus rings, active tools, accent lines).
 Buttons press in and spring back, with a quiet click.
 
 | Token | Hex | Use |

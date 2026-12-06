@@ -1,7 +1,7 @@
 /**
  * palette.ts: every colour used to DRAW the map.
  *
- * Classic topographic convention, tuned to the CARTEX blue-green / cream / vermillion theme:
+ * Classic topographic convention, tuned to the CARTEX green-teal / cream / vermillion theme:
  * cream paper, brown contours, muted blue water, soft green
  * woodland, warm road colours with brown casings.
  *
@@ -9,14 +9,14 @@
  * separately in src/styles/theme.css.)
  */
 export const palette = {
-  // The editor "room" (see room.ts): dark teal wall and floor, faint skylight reflections.
-  deskWallTop: "#143532", // wall, up near the skylights
-  deskWall: "#0e2726", // wall, lower down
-  deskFloorFar: "#0a1e1f", // floor where it meets the wall
-  deskFloor: "#061517", // floor close to you
-  deskSkirting: "rgba(190, 235, 200, 0.05)", // faint line where floor meets wall
-  deskLight: "rgba(190, 235, 200, 0.06)", // core of the light reflected on the wall
-  deskLightSoft: "rgba(190, 235, 200, 0.03)", // its soft glow, and glints on the floor
+  // The editor "room" (see room.ts): dark green-teal wall, a floor only slightly darker, clear skylight reflections.
+  deskWallTop: "#123a30", // wall, up near the skylights
+  deskWall: "#0c2c24", // wall, lower down
+  deskFloorFar: "#0a271f", // floor where it meets the wall
+  deskFloor: "#09231c", // floor close to you
+  deskSkirting: "rgba(190, 235, 200, 0.06)", // faint line where floor meets wall
+  deskLight: "rgba(190, 235, 200, 0.11)", // core of the light reflected on the wall
+  deskLightSoft: "rgba(190, 235, 200, 0.055)", // its soft glow, and glints on the floor
   deskDark: "rgba(0, 0, 0, 0.4)", // corners falling into shadow
   paper: "#f7f1e3", // the map sheet itself
   sheetBorder: "#1a302c",

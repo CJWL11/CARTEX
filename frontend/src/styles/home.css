@@ -12,7 +12,7 @@
 
 /* ---------- Depth as you scroll ----------
    The page background is a document-length gradient: dark teal at the top,
-   sinking into a deeper blue toward the bottom. The root must grow with the
+   sinking into a deeper green-teal toward the bottom. The root must grow with the
    content (height:auto) so the gradient spans the whole page. The fixed
    room-lighting layer is made translucent so the gradient shows through. */
 html:has(body.app-home) {
@@ -20,19 +20,19 @@ html:has(body.app-home) {
 }
 body.app-home {
   min-height: 100vh;
-  background-color: #050b18;
+  background-color: #03100c;
   background-image: linear-gradient(
     180deg,
     var(--teal-900) 0%,
     var(--teal-950) 38%,
-    #061224 74%,
-    #040a16 100%
+    #04140f 74%,
+    #020b08 100%
   );
 }
 body.app-home::before {
   background:
     radial-gradient(ellipse 70% 45% at 50% -8%, rgb(190 235 200 / 9%), transparent 70%),
-    radial-gradient(ellipse 120% 95% at 50% 30%, rgb(18 48 47 / 45%) 0%, transparent 70%);
+    radial-gradient(ellipse 120% 95% at 50% 30%, rgb(15 51 40 / 50%) 0%, transparent 70%);
 }
 
 /* ---------- Sections swipe into view ----------
@@ -75,11 +75,21 @@ html.reveal-ready [data-reveal].is-in {
   max-width: 1180px;
   margin: 12px auto 0;
   padding: 10px 10px 10px 16px;
-  border-radius: var(--radius-pill);
-  backdrop-filter: blur(14px);
+  border-radius: var(--radius);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 0%)),
-    rgb(13 37 38 / 82%);
+    linear-gradient(180deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 0%)),
+    rgb(12 42 33 / 60%);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 -2px 0 rgb(227 79 44 / 70%), var(--shadow-2); /* vermillion underline */
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 0%)),
+      rgb(12 42 33 / 95%);
+  }
 }
 .site-nav {
   display: flex;
@@ -90,12 +100,13 @@ html.reveal-ready [data-reveal].is-in {
   font-size: 13px;
   color: var(--cream-300);
   text-decoration: none;
-  border-radius: var(--radius-pill);
-  transition: color 0.2s, background-color 0.2s;
+  border-radius: var(--radius-sm);
+  transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
 .site-nav a:hover {
   color: var(--cream-50);
   background: rgb(243 234 214 / 6%);
+  box-shadow: inset 0 -2px 0 var(--verm-500);
 }
 .header-actions {
   display: flex;
@@ -134,6 +145,12 @@ main {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--verm-400);
+}
+.eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 2px;
+  background: var(--verm-500);
 }
 .cta-row {
   display: flex;
@@ -236,7 +253,7 @@ main {
   position: absolute;
   inset: -10% 0 0;
   z-index: 0;
-  background: radial-gradient(ellipse 50% 45% at 72% 45%, rgb(190 235 200 / 12%), transparent 70%);
+  background: radial-gradient(ellipse 50% 45% at 72% 45%, rgb(190 235 200 / 14%), transparent 70%);
   pointer-events: none;
 }
 .floor {
@@ -262,7 +279,7 @@ main {
   z-index: 2;
   right: max(24px, 7vw);
   top: clamp(90px, 11vw, 230px);
-  border-radius: 6px;
+  border-radius: 2px;
   transform: perspective(1600px) rotateX(26deg) rotateZ(-7deg);
   transform-style: preserve-3d;
   box-shadow:
@@ -279,13 +296,13 @@ main {
   display: block;
   width: clamp(300px, 34vw, 600px);
   aspect-ratio: 1;
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 /* ---------- Window light ----------
    Warm daylight through tall windows at the upper left: a soft diagonal
    beam (::before, with two faint mullion shadows) landing in a pool of light
-   (::after) on the hero only; further down the page simply fades to blue. Static,
+   (::after) on the hero only; further down the page simply fades to deep green. Static,
    behind content, never clickable. */
 .hero {
   position: relative;
@@ -352,7 +369,7 @@ main {
 }
 .feature-grid .card:hover {
   transform: translateY(-3px);
-  border-color: var(--line-strong);
+  border-color: rgb(227 79 44 / 55%);
 }
 .feature-grid .card h3 {
   align-self: center;
@@ -374,7 +391,7 @@ main {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
+  border-radius: var(--radius);
   color: var(--cream-50);
   background: linear-gradient(160deg, var(--verm-400), var(--verm-600));
   box-shadow:
@@ -402,10 +419,13 @@ main {
 .step-num {
   display: block;
   margin-bottom: 14px;
+  padding-bottom: 6px;
+  width: 2.4em;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--verm-400);
+  border-bottom: 2px solid var(--verm-500);
 }
 .step h3 {
   font-size: 20px;
@@ -433,7 +453,7 @@ main {
 }
 .map-card:hover {
   transform: translateY(-3px);
-  border-color: var(--line-strong);
+  border-color: rgb(227 79 44 / 55%);
 }
 .map-card:active {
   transform: scale(0.97);
@@ -448,7 +468,7 @@ main {
 .map-card-thumb {
   height: 120px;
   margin-bottom: 10px;
-  border-radius: var(--radius-sm);
+  border-radius: 2px;
   /* stylised contour thumbnail */
   background:
     radial-gradient(circle at 62% 40%, transparent 0 16px, rgb(139 90 43 / 45%) 17px 18px, transparent 19px 30px, rgb(139 90 43 / 35%) 31px 32px, transparent 33px 46px, rgb(139 90 43 / 28%) 47px 48px, transparent 49px),
@@ -474,7 +494,7 @@ main {
   padding: 6px 10px;
   font-size: 12px;
   color: var(--cream-50);
-  background: rgb(4 13 14 / 70%);
+  background: rgb(3 16 12 / 75%);
   opacity: 0;
   transition: opacity 0.2s, transform 0.4s var(--ease-spring);
 }
@@ -522,6 +542,10 @@ main {
 }
 .footer-nav a:hover {
   color: var(--cream-50);
+  text-decoration: underline;
+  text-decoration-color: var(--verm-500);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 /* ---------- Privacy bar (plain strip at the very bottom, no card) ---------- */
