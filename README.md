@@ -61,8 +61,10 @@ game-world planning, and more.
 - **Pan:** right-drag, middle-drag or `Space` + drag. **Zoom:** mouse wheel or `+`/`−`. `Home` fits the map to the window.
 - **Snapping:** new points snap to existing points, so roads join cleanly. Optional grid snap.
   Hold `Shift` while drawing to lock angles to 15° steps.
-- **Grid & grid refs:** squares are numbered from the bottom-left, like a real map. The status bar
-  shows a 6-figure grid reference (10 m precision) under the cursor.
+- **Grid & grid refs:** squares are numbered from the bottom-left, like a real map. A small readout
+  in the bottom-right corner of the map shows a 6-figure grid reference (10 m precision) under the cursor, plus the scale.
+- **Help:** click the **?** button in the bottom-right corner (or press `?`) for a list of all controls and
+  shortcuts. `Esc` or a click elsewhere closes it.
 - **Saving:** everything autosaves in your browser. **Save** stores the map in your account
   (log in first; your saved maps are listed on the home page). **Export file** downloads a
   `.cartex.json` you can **Open** later; **Export PNG** renders the whole sheet with title, scale bar and north arrow.
@@ -295,14 +297,14 @@ docker compose cp api:/data/backup.db ./cartex-$(date +%F).db
 
 ## 7. Design
 
-A dimly lit room: a deep, muted blue-green backdrop with light from above, window light falling across the home page, and corners falling into shadow.
+A dimly lit room: a dark teal backdrop, with a faint green tint only where light falls (light from above and window light across the home page), corners falling into shadow, and the home page deepening to blue further down. Home page sections slide in as you scroll.
 Panels float on it as rounded, softly lit surfaces. Text is cream and the "pop" is vermillion.
 Buttons press in and spring back, with a quiet click.
 
 | Token | Hex | Use |
 |---|---|---|
-| `--teal-950` / `--teal-900` (forest greens, name kept) | `#050c0b` / `#0a1715` | room shadows, backdrop |
-| `--teal-850` / `--teal-800` | `#10201e` / `#162a27` | panels, cards |
+| `--teal-950` / `--teal-900` (dark teals) | `#040d0e` / `#081a1b` | room shadows, backdrop |
+| `--teal-850` / `--teal-800` | `#0d2526` / `#12302f` | panels, cards |
 | `--cream-50` / `--cream-100` | `#FBF6EA` / `#F3EAD6` | headings / body text |
 | `--cream-400` | `#A8A08A` | muted text |
 | `--verm-500` | `#E34F2C` | primary buttons, active tool, highlights |
@@ -312,7 +314,7 @@ Buttons press in and spring back, with a quiet click.
 font stack (`--font-display`), so a licensed copy of Folio takes over automatically once it is installed. Body text uses `--font-body`.
 Font loading is set up in `frontend/src/styles/fonts.css`.
 
-**Logo:** two contour lines with a vermillion point on a blue-green tile. The CARTEX wordmark is plain cream.
+**Logo:** two contour lines with a vermillion point on a dark teal tile. The CARTEX wordmark is plain cream.
 **Home page:** privacy notes are a slim bar at the bottom of the page.
 
 UI colours: `frontend/src/styles/theme.css`. Map colours: `frontend/src/editor/palette.ts`.

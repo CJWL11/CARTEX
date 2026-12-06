@@ -75,6 +75,7 @@ export function mountUi(editor: Editor, store: Store): void {
   mountSheetSettings(editor, store);
   mountTopBar(editor, store, setStatus);
   mountStatusBar(editor, store);
+  mountHelp();
 
   store.onAutosave = (ok) =>
     ok ? setStatus("All changes saved in this browser", "ok") : setStatus("Autosave failed: browser storage full or disabled", "error");
@@ -115,14 +116,14 @@ async function openFromUrl(editor: Editor, store: Store, setStatus: SetStatus): 
 
 function mountToolRail(editor: Editor): void {
   const rail = byId("toolrail");
-  const hint = byId("status-hint");
   const opts = byId("tool-options");
   const buttons = new Map<ToolId, HTMLButtonElement>();
 
   for (const t of TOOL_META) {
     const b = el("button", "tool-btn");
     b.type = "button";
-    b.title = `${t.label} (${t.key})`;
+    b.title = `${t.label} (${t.key}): ${t.hint}`;
+    b.setAttribute("aria-label", `${t.label} (shortcut ${t.key})`);
     b.innerHTML = ICONS[t.id]; // constant, trusted SVG
     b.append(el("span", "tool-label", t.label), el("span", "tool-key", t.key));
     b.addEventListener("click", () => editor.setTool(t.id));
@@ -136,7 +137,6 @@ function mountToolRail(editor: Editor): void {
       b.setAttribute("aria-pressed", String(k === id));
     }
     const meta = TOOL_META.find((m) => m.id === id)!;
-    hint.textContent = meta.hint;
     renderToolOptions(editor, opts, id, meta.label, meta.hint);
   };
 }
@@ -662,4 +662,129 @@ function mountStatusBar(editor: Editor, store: Store): void {
   byId("btn-zoom-in").addEventListener("click", () => editor.zoomBy(1.25));
   byId("btn-zoom-out").addEventListener("click", () => editor.zoomBy(0.8));
   byId("btn-zoom-fit").addEventListener("click", () => editor.fitToSheet());
+}
+
+// ---------------------------------------------------------------------------
+// Help popover: keyboard & mouse controls (opened by the "?" button or key)
+// ---------------------------------------------------------------------------
+
+/** Each row: alternatives (separated by "/"), each a combo of keys joined by "+". Plain text entries have no kbd. */
+interface HelpRow {
+  keys: string[][];
+  text: string;
+}
+
+const HELP_GROUPS: { title: string; rows: HelpRow[] }[] = [
+  {
+    title: "Tools",
+    rows: [
+      { keys: [["1"]], text: "Select" },
+      { keys: [["2"], ["3"], ["4"]], text: "Road · River · Tree line" },
+      { keys: [["5"], ["6"], ["7"]], text: "Contour · Woodland · Lake" },
+      { keys: [["8"], ["9"], ["0"]], text: "Building · Text · Measure" },
+    ],
+  },
+  {
+    title: "Drawing",
+    rows: [
+      { keys: [["Click"]], text: "Add a point" },
+      { keys: [["Double-click"], ["Enter"], ["Right-click"]], text: "Finish" },
+      { keys: [["Shift"]], text: "Lock angle (15° steps); square building" },
+      { keys: [["Backspace"]], text: "Remove last point" },
+      { keys: [["Esc"]], text: "Cancel, back to Select" },
+    ],
+  },
+  {
+    title: "Selection",
+    rows: [
+      { keys: [["Drag"]], text: "Box-select on empty space" },
+      { keys: [["Shift", "Click"]], text: "Add / remove from selection" },
+      { keys: [["←"], ["→"], ["↑"], ["↓"]], text: "Nudge 1 m" },
+      { keys: [["Shift", "Arrows"]], text: "Nudge 10 m" },
+      { keys: [["Delete"]], text: "Delete selection" },
+    ],
+  },
+  {
+    title: "Edit",
+    rows: [
+      { keys: [["Ctrl", "Z"], ["Ctrl", "Y"]], text: "Undo / Redo" },
+      { keys: [["Ctrl", "C"], ["Ctrl", "X"], ["Ctrl", "V"]], text: "Copy / Cut / Paste" },
+      { keys: [["Ctrl", "D"]], text: "Duplicate" },
+      { keys: [["Ctrl", "A"]], text: "Select all" },
+    ],
+  },
+  {
+    title: "View",
+    rows: [
+      { keys: [["Wheel"]], text: "Zoom at cursor" },
+      { keys: [["+"], ["-"]], text: "Zoom in / out" },
+      { keys: [["Home"]], text: "Fit map to window" },
+      { keys: [["Right-drag"], ["Middle-drag"], ["Space", "Drag"]], text: "Pan" },
+    ],
+  },
+];
+
+function mountHelp(): void {
+  const btn = byId<HTMLButtonElement>("btn-help");
+  const stage = btn.closest(".stage") ?? document.body;
+  const pop = el("div", "help-popover");
+  pop.id = "help-popover";
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", "Controls and shortcuts");
+  pop.hidden = true;
+
+  pop.append(el("h2", "help-title", "Controls & shortcuts"));
+  for (const g of HELP_GROUPS) {
+    const dl = el("dl", "help-list");
+    for (const row of g.rows) {
+      const dt = el("dt");
+      row.keys.forEach((combo, i) => {
+        if (i > 0) dt.append(el("span", "help-sep", "/"));
+        combo.forEach((k, j) => {
+          if (j > 0) dt.append(el("span", "help-sep", "+"));
+          dt.append(el("kbd", "", k));
+        });
+      });
+      dl.append(dt, el("dd", "", row.text));
+    }
+    pop.append(el("h3", "help-group", g.title), dl);
+  }
+  stage.append(pop);
+
+  const isOpen = () => !pop.hidden;
+  const setOpen = (open: boolean, returnFocus = false) => {
+    pop.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+    if (open) pop.focus();
+    else if (returnFocus) btn.focus();
+  };
+  pop.tabIndex = -1;
+
+  btn.addEventListener("click", () => setOpen(!isOpen(), true));
+
+  window.addEventListener(
+    "keydown",
+    (ev) => {
+      if (ev.key === "Escape" && isOpen()) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation(); // don't also drop back to Select
+        setOpen(false, true);
+        return;
+      }
+      if (ev.key !== "?" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const t = ev.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      ev.preventDefault();
+      const open = !isOpen();
+      setOpen(open, !open);
+    },
+    true,
+  );
+
+  document.addEventListener("pointerdown", (ev) => {
+    if (!isOpen()) return;
+    const t = ev.target as Node | null;
+    if (t && (pop.contains(t) || btn.contains(t))) return;
+    setOpen(false);
+  });
 }

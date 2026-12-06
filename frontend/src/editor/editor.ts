@@ -305,7 +305,10 @@ export class Editor implements ToolHost {
       g.stroke();
       g.restore();
     }
-    drawScaleBar(g, this.cam, 18, this.height - 70);
+    // The scale bar's backing card starts 8 px left of / above x,y and ends 28 px below y:
+    // 24 / height-44 puts the card 16 px from the canvas' left and bottom edges.
+    // (The rail and panel are separate flex columns, so the canvas' own edge is the visible edge.)
+    drawScaleBar(g, this.cam, 24, this.height - 44);
     drawNorthArrow(g, this.width - 36, 36);
   }
 

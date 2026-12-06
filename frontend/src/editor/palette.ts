@@ -9,9 +9,9 @@
  * separately in src/styles/theme.css.)
  */
 export const palette = {
-  desk: "#112320", // the dark blue-green "room" around the map sheet
-  deskLight: "#1d3531", // pool of light under the sheet
-  deskDark: "#050c0b", // corners falling into shadow
+  desk: "#0e2526", // the dark teal "room" around the map sheet
+  deskLight: "#183836", // pool of light under the sheet
+  deskDark: "#040d0e", // corners falling into shadow
   paper: "#f7f1e3", // the map sheet itself
   sheetBorder: "#1a302c",
 

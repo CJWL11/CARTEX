@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="CARTEX: build your own topographic maps for games." />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <meta name="theme-color" content="#0a1715" />
-    <link rel="icon" href="/favicon.svg?v=5" type="image/svg+xml" />
+    <meta name="theme-color" content="#081a1b" />
+    <link rel="icon" href="/favicon.svg?v=6" type="image/svg+xml" />
     <title>Map builder · CARTEX</title>
   </head>
   <body class="app-editor">
@@ -53,9 +53,9 @@
           <button type="button" class="btn btn-icon" id="btn-zoom-fit" title="Fit map (Home)" aria-label="Fit map">⤢</button>
         </div>
         <div class="statusbar">
-          <span id="status-hint" class="status-hint"></span>
           <span id="status-pos" class="status-pos"></span>
           <span id="status-scale" class="status-scale"></span>
+          <button type="button" class="help-btn" id="btn-help" title="Controls &amp; shortcuts (?)" aria-label="Controls and shortcuts" aria-haspopup="dialog" aria-expanded="false" aria-controls="help-popover">?</button>
         </div>
       </main>
 
@@ -91,27 +91,6 @@
           <h2 class="panel-title">Snapping</h2>
           <label class="toggle"><input type="checkbox" id="snap-points" /> Snap to existing points</label>
           <label class="toggle"><input type="checkbox" id="snap-grid" /> Snap to grid (¹⁄₁₀ square)</label>
-
-          <details class="help">
-            <summary>Controls &amp; shortcuts</summary>
-            <dl>
-              <dt>Tools</dt><dd>Number keys 1 Select · 2 Road · 3 River · 4 Tree line · 5 Contour · 6 Woodland · 7 Lake · 8 Building · 9 Text · 0 Measure</dd>
-              <dt>Select</dt><dd>Click · Shift+click adds / removes</dd>
-              <dt>Box select</dt><dd>Left-drag on empty space (Shift adds)</dd>
-              <dt>Select all</dt><dd>Ctrl+A</dd>
-              <dt>Copy / Cut / Paste</dt><dd>Ctrl+C / Ctrl+X / Ctrl+V</dd>
-              <dt>Duplicate</dt><dd>Ctrl+D</dd>
-              <dt>Pan</dt><dd>Right-drag, middle-drag, or Space + drag</dd>
-              <dt>Zoom</dt><dd>Mouse wheel · + / − · Home to fit</dd>
-              <dt>Finish / stop</dt><dd>Right-click (or double-click / Enter to finish)</dd>
-              <dt>Straight angles</dt><dd>Hold Shift while drawing</dd>
-              <dt>Remove last point</dt><dd>Backspace while drawing</dd>
-              <dt>Cancel / deselect</dt><dd>Esc</dd>
-              <dt>Delete</dt><dd>Delete / Backspace</dd>
-              <dt>Nudge</dt><dd>Arrow keys (Shift = 10 m)</dd>
-              <dt>Undo / Redo</dt><dd>Ctrl+Z / Ctrl+Y</dd>
-            </dl>
-          </details>
         </section>
 
         <div class="status" id="app-status" role="status"></div>

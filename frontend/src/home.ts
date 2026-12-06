@@ -27,6 +27,7 @@ mountHeroMap();
 mountContinueCard();
 mountMaps();
 mountForms();
+mountReveal();
 
 // ---------------------------------------------------------------------------
 
@@ -35,6 +36,44 @@ function mountFeatureIcons(): void {
     const icon = ICONS[n.dataset.icon as ToolId];
     if (icon) n.innerHTML = icon; // constant SVG
   });
+}
+
+/**
+ * Sections slide into view as they scroll on screen. Only hides anything once
+ * this has run (html.reveal-ready), so the page is complete without JS.
+ */
+function mountReveal(): void {
+  document.querySelectorAll<HTMLElement>(".feature-grid .card").forEach((c) => (c.dataset.reveal = "card"));
+  const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || typeof IntersectionObserver === "undefined") return; // leave everything visible
+
+  // Stagger cards within their row/grid; alternate the slide direction of the rest.
+  let slide = 0;
+  for (const t of targets) {
+    if (t.dataset.reveal === "card") {
+      const siblings = Array.from(t.parentElement?.children ?? []);
+      t.style.setProperty("--i", String(Math.max(0, siblings.indexOf(t)) % 3));
+    } else if (slide++ % 2 === 1) {
+      t.dataset.reveal = "alt";
+    }
+  }
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const t = e.target as HTMLElement;
+        io.unobserve(t);
+        t.classList.add("is-in");
+        // Once settled, drop the marker so normal hover transitions apply again.
+        window.setTimeout(() => t.removeAttribute("data-reveal"), 1400);
+      }
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+  );
+  document.documentElement.classList.add("reveal-ready");
+  targets.forEach((t) => io.observe(t));
 }
 
 /** Draws the example map onto the tilted sheet of paper in the hero. */

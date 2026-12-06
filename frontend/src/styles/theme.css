@@ -14,15 +14,15 @@
    both self-hosted. See fonts.css, which sets the tokens and loads after this file. */
 
 :root {
-  /* Deep muted blue-green (token names kept as --teal-* so nothing breaks):
-     from the darkest corner of the room to raised surfaces */
-  --teal-950: #050c0b;
-  --teal-900: #0a1715;
-  --teal-850: #10201e;
-  --teal-800: #162a27;
-  --teal-700: #1f3834;
-  --teal-600: #2b4c46;
-  --teal-500: #3c625b;
+  /* Dark teal (token names --teal-*): from the darkest corner of the room to
+     raised surfaces. Green only appears where light falls. */
+  --teal-950: #040d0e;
+  --teal-900: #081a1b;
+  --teal-850: #0d2526;
+  --teal-800: #12302f;
+  --teal-700: #1a403e;
+  --teal-600: #255553;
+  --teal-500: #356b68;
 
   /* Cream: text & accents */
   --cream-50: #fbf6ea;
@@ -74,8 +74,8 @@ html {
 }
 
 /* ---------- The room ----------
-   A warm light overhead, a lighter "wall" fading into a darker "floor" in
-   muted blue-green, and the corners falling away into near-black. The layers are
+   A faintly green light overhead, a lighter "wall" fading into a darker "floor" in
+   dark teal, and the corners falling away into near-black. The layers are
    fixed pseudo-elements (cheap, composited), not background-attachment. */
 body {
   margin: 0;
@@ -93,7 +93,7 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 70% 45% at 50% -8%, rgb(255 236 200 / 8%), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgb(190 235 200 / 9%), transparent 70%),
     linear-gradient(180deg, rgb(0 0 0 / 0%) 0%, rgb(0 0 0 / 0%) 45%, rgb(0 0 0 / 38%) 100%),
     radial-gradient(ellipse 120% 95% at 50% 30%, var(--teal-800) 0%, var(--teal-900) 50%, var(--teal-950) 100%);
 }
@@ -423,7 +423,7 @@ p {
   overflow: visible;
 }
 .dialog::backdrop {
-  background: rgb(2 7 7 / 72%);
+  background: rgb(2 7 8 / 72%);
   backdrop-filter: blur(6px);
 }
 .dialog-body {
@@ -626,6 +626,52 @@ body.app-editor {
   background: var(--line-strong);
 }
 
+/* Quiet top bar: no fill or border until hover/focus, muted cream. */
+.topbar-actions {
+  gap: 2px;
+}
+.topbar-actions .btn-ghost,
+.topbar-actions .btn-primary,
+.topbar-actions .btn-icon {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--cream-500);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.topbar-actions .btn-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 17px;
+}
+.topbar-actions .btn-ghost:hover:not(:disabled),
+.topbar-actions .btn-icon:hover:not(:disabled) {
+  color: var(--cream-50);
+  background: rgb(243 234 214 / 7%);
+  border-color: transparent;
+}
+.topbar-actions .btn-primary {
+  gap: 6px;
+}
+.topbar-actions .btn-primary::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--verm-500);
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.topbar-actions .btn-primary:hover:not(:disabled) {
+  color: var(--verm-400);
+  background: rgb(227 79 44 / 10%);
+}
+.topbar-actions .btn-primary:hover:not(:disabled)::before {
+  opacity: 1;
+}
+
 .workspace {
   flex: 1;
   min-height: 0;
@@ -648,41 +694,44 @@ body.app-editor {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 9px 2px 7px;
+  gap: 2px;
+  padding: 7px 2px 5px;
   font: 500 10px var(--font);
-  color: var(--cream-300);
+  color: var(--cream-400);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: 14px;
   cursor: pointer;
   transition:
-    transform 0.4s var(--ease-spring),
+    transform 0.3s var(--ease-spring),
     background-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
+    border-color 0.2s,
+    color 0.2s;
 }
 .tool-btn:hover {
   background: rgb(243 234 214 / 6%);
   color: var(--cream-50);
+  transform: translateY(-1px);
 }
 .tool-btn:active {
-  transform: scale(0.9);
+  transform: scale(0.92);
   transition-duration: 0.08s;
 }
 .tool-btn.active {
-  background: var(--verm-500);
+  background: rgb(227 79 44 / 20%);
+  border-color: rgb(227 79 44 / 45%);
   color: var(--cream-50);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 20%),
-    0 8px 18px -8px rgb(227 79 44 / 75%);
 }
 .tool-key {
   position: absolute;
-  top: 4px;
-  right: 6px;
-  font-size: 9px;
-  opacity: 0.5;
+  top: 3px;
+  right: 5px;
+  font-size: 8px;
+  line-height: 1;
+  opacity: 0.35;
+}
+.tool-btn.active .tool-key {
+  opacity: 0.6;
 }
 
 /* Canvas stage: a window into the lit room */
@@ -710,38 +759,122 @@ body.app-editor {
   gap: 6px;
 }
 .zoom-controls .btn-icon {
-  background: rgb(16 32 30 / 85%);
+  background: rgb(13 37 38 / 85%);
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-1);
 }
 .statusbar {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
-  height: 34px;
+  right: 14px;
+  bottom: 12px;
+  height: 28px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 0 14px;
-  font-size: 12px;
-  color: var(--cream-300);
-  background: rgb(5 12 11 / 72%);
-  backdrop-filter: blur(10px);
+  gap: 12px;
+  padding: 0 4px 0 12px;
+  font-size: 11px;
+  color: var(--cream-400);
+  background: rgb(4 13 14 / 55%);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
-}
-.status-hint {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  pointer-events: none; /* readouts only; the ? button re-enables it */
 }
 .status-pos,
 .status-scale {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: var(--cream-300);
+}
+.status-pos:empty {
+  display: none;
+}
+.help-btn {
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font: 600 12px var(--font);
+  color: var(--cream-400);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+}
+.help-btn:hover,
+.help-btn[aria-expanded="true"] {
   color: var(--cream-50);
+  background: rgb(243 234 214 / 8%);
+  border-color: var(--cream-400);
+}
+.help-btn:focus-visible {
+  outline: 2px solid var(--verm-400);
+  outline-offset: 2px;
+}
+.help-popover {
+  position: absolute;
+  right: 14px;
+  bottom: 48px;
+  z-index: 5;
+  width: min(360px, calc(100% - 28px));
+  max-height: calc(100% - 64px);
+  overflow-y: auto;
+  padding: 12px 14px 14px;
+  font-size: 12px;
+  color: var(--cream-200);
+  background: rgb(10 22 20 / 94%);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  outline: none;
+}
+.help-popover[hidden] {
+  display: none;
+}
+.help-title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cream-50);
+}
+.help-group {
+  margin: 12px 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--cream-500);
+}
+.help-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 5px 12px;
+  margin: 0;
+}
+.help-list dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+.help-list dd {
+  margin: 0;
+  color: var(--cream-300);
+}
+.help-sep {
+  color: var(--cream-500);
+  font-size: 10px;
+}
+.help-popover kbd {
+  padding: 1px 5px;
+  font: 500 11px var(--font);
+  color: var(--cream-100);
+  background: rgb(243 234 214 / 8%);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
 }
 
 /* Side panel */
@@ -951,7 +1084,7 @@ body.app-editor {
 /* Smaller screens */
 @media (max-width: 1150px) {
   .topbar-actions .btn-ghost {
-    padding: 9px 12px;
+    padding: 8px 8px;
   }
   .account-name {
     display: none;
