@@ -1,13 +1,15 @@
 /**
- * sound.ts: a quiet, soft "tick" when you click buttons.
+ * sound.ts: a quiet, low "mouse click" when you click buttons.
  *
- * The sound is synthesised with the Web Audio API (a short, low-passed
- * blip), so there's no audio file to download. It's deliberately very
- * quiet, and anyone can switch it off with the speaker button. The
- * choice is remembered.
+ * Synthesised with the Web Audio API, so there's no audio file to download.
+ * Each click is a ~10 ms burst of band-passed noise (the sharp "tick" of the
+ * switch, around 1.2 kHz) layered with a soft low "thock" (a sine falling from
+ * ~160 Hz to ~90 Hz over ~30 ms). It's deliberately very quiet, and anyone can
+ * switch it off with the speaker button. The choice is remembered.
  */
 const KEY = "cartex:sound";
 let ctx: AudioContext | null = null;
+let noise: AudioBuffer | null = null;
 
 export const soundEnabled = (): boolean => localStorage.getItem(KEY) !== "off";
 
@@ -26,23 +28,36 @@ export function playClick(): void {
     if (ctx.state === "suspended") void ctx.resume();
     const t = ctx.currentTime;
 
+    // (a) the tick: ~10 ms of random noise, created once and cached
+    if (!noise) {
+      noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.01), ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    const band = ctx.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = 1250;
+    band.Q.value = 1;
+    const tickGain = ctx.createGain();
+    tickGain.gain.setValueAtTime(0.07, t);
+    tickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+    src.connect(band).connect(tickGain).connect(ctx.destination);
+    src.start(t);
+
+    // (b) the thock: a soft low sine dropping 160 -> 90 Hz
     const osc = ctx.createOscillator();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(1400, t);
-    osc.frequency.exponentialRampToValueAtTime(520, t + 0.035);
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 2200;
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.05, t + 0.004); // soft: 5% volume
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-
-    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.frequency.setValueAtTime(160, t);
+    osc.frequency.exponentialRampToValueAtTime(90, t + 0.03);
+    const bodyGain = ctx.createGain();
+    bodyGain.gain.setValueAtTime(0.0001, t);
+    bodyGain.gain.exponentialRampToValueAtTime(0.06, t + 0.003);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    osc.connect(bodyGain).connect(ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.08);
+    osc.stop(t + 0.045);
   } catch {
     /* audio unavailable: stay silent */
   }
