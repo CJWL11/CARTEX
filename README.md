@@ -8,9 +8,9 @@ style. Measure distances and bearings, call out grid references, and export
 the finished map. Use it for tabletop campaigns, airsoft and milsim games,
 game-world planning, and more.
 
-> Status: **editor MVP.** Drawing tools, measuring, undo/redo, autosave,
-> file export/import and PNG export all work in the browser. Server-side
-> saving and accounts come next.
+> Status: **MVP.** Home page, map builder, accounts with saved maps, and
+> feedback / update sign-up forms. The builder runs fully in the browser;
+> accounts and forms need the server (or Codespaces) to be running.
 
 ---
 
@@ -23,7 +23,7 @@ game-world planning, and more.
 4. [Deploy to the dedicated server](#4-deploy-to-the-dedicated-server)
 5. [How the server IP is hidden](#5-how-the-server-ip-is-hidden)
 6. [Security & fail-safes](#6-security--fail-safes)
-7. [Theme](#7-theme)
+7. [Design](#7-design)
 8. [Roadmap](#8-roadmap)
 
 ---
@@ -50,9 +50,28 @@ game-world planning, and more.
   Hold `Shift` while drawing to lock angles to 15° steps.
 - **Grid & grid refs:** squares are numbered from the bottom-left, like a real map. The status bar
   shows a 6-figure grid reference (10 m precision) under the cursor.
-- **Saving:** everything autosaves in your browser. **Export file** downloads a `.cartex.json`
-  you can **Open** later; **Export PNG** renders the whole sheet with title, scale bar and north arrow.
+- **Saving:** everything autosaves in your browser. **Save** stores the map in your account
+  (log in first; your saved maps are listed on the home page). **Export file** downloads a
+  `.cartex.json` you can **Open** later; **Export PNG** renders the whole sheet with title, scale bar and north arrow.
 - **Undo / Redo:** `Ctrl+Z` / `Ctrl+Y`.
+- **Click sounds:** soft tick on every button; switch off with the speaker icon in the header.
+
+### Pages
+
+| Page | File | What's on it |
+|---|---|---|
+| Home | `frontend/index.html` | Hero, features, your saved maps, feedback & update sign-up, privacy notice |
+| Builder | `frontend/editor.html` | The map editor. `editor.html?map=<id>` opens a map from your account |
+
+### Accounts & data
+
+- **Log in / sign up** from the header on either page. Passwords are hashed with scrypt; logins use a
+  secure HttpOnly cookie that lasts 30 days (`SESSION_DAYS`).
+- **Saved maps** are private to the account (max 200 per account).
+- **Feedback form:** email optional. **Update emails:** only with the consent box ticked.
+- **Delete account** (account menu) removes the account and all its maps.
+- Everything is stored in one SQLite file: `backend/data/cartex.db` in development,
+  the `cartex-data` Docker volume in production. See [Backups](#backups).
 
 ## 1. How it fits together
 
@@ -65,7 +84,8 @@ game-world planning, and more.
 |---|---|---|
 | **Website** (`frontend/`) | TypeScript, Vite, HTML canvas | The map editor. Runs entirely in the browser with no outside services. |
 | **Editor** (`frontend/src/editor/`) | Plain TypeScript | Data model, drawing tools, topo renderer, undo/redo, autosave, file import/export. |
-| **API** (`backend/`) | Node 22, Express 5, zod, pino | Saves and loads users' maps. Validates everything. |
+| **API** (`backend/`) | Node 22, Express 5, zod, pino | Accounts, saved maps, feedback and sign-ups. Validates everything. |
+| **Database** (`backend/src/lib/db.ts`) | SQLite (built into Node) | One file, no database server to run or secure. |
 | **Reverse proxy** (`frontend/nginx.conf`) | nginx (unprivileged) | Serves the site, forwards `/api`, adds security headers. |
 | **Tunnel** (`docker-compose.yml`) | Cloudflare Tunnel | Puts the site on the internet **without exposing the server's IP**. |
 
@@ -102,17 +122,22 @@ CARTEX/
 │       ├── server.ts       ← starts server, graceful shutdown, crash handling
 │       ├── app.ts          ← wires middleware + routes together
 │       ├── config.ts       ← validates .env, refuses to start if wrong
-│       ├── lib/logger.ts   ← logging with sensitive data redacted
-│       ├── middleware/     ← security (headers, CORS, rate limits), errors
-│       ├── routes/         ← /api/health, /api/v1/maps
-│       └── services/       ← data storage (in-memory now, database later)
+│       ├── lib/            ← database, password hashing, logger
+│       ├── middleware/     ← security headers, rate limits, CSRF, login cookie, errors
+│       ├── routes/         ← /auth, /maps, /feedback, /subscribe
+│       ├── schemas/        ← what a valid map looks like
+│       └── services/       ← users, sessions, maps, feedback (database queries)
+│   └── test/               ← end-to-end API tests (run in CI)
 └── frontend/               ← website
     ├── Dockerfile
     ├── nginx.conf          ← production web server + security headers
-    ├── index.html          ← page layout
+    ├── index.html          ← home page
+    ├── editor.html         ← map builder page
     └── src/
-        ├── main.ts         ← starts everything
+        ├── home.ts         ← home page behaviour
+        ├── editor-main.ts  ← starts the builder
         ├── api/client.ts   ← the only code that talks to the API
+        ├── shared/         ← logo, click sound, login dialog, account menu
         ├── editor/
         │   ├── types.ts    ← the map data model (features, sheet, limits)
         │   ├── store.ts    ← map state, undo/redo, browser autosave
@@ -126,7 +151,7 @@ CARTEX/
         │   ├── io.ts       ← export/import file, export PNG
         │   └── sample.ts   ← example map shown on first visit
         ├── ui/             ← toolbar, side panel, status bar
-        └── styles/theme.css← cream/brown theme (CSS variables)
+        └── styles/         ← theme.css (shared + builder), home.css
 ```
 
 Every source file starts with a comment explaining what it does and why.
@@ -163,13 +188,13 @@ Lake District with brown contours, and "Server connected" in the sidebar.
    the site is live at **https://cjwl11.github.io/CARTEX/**.
 
 Pages only hosts static files, so the backend isn't there. The sidebar says
-"Preview mode" and Save points you to Export. The whole editor works, and maps autosave in your browser.
+"Preview mode": the builder works fully and autosaves in your browser, but log in, saving to an account and the forms explain that they need the server.
 
 **Option B: Codespaces (full site + API, in your browser)**
 1. On GitHub: **Code → Codespaces → Create codespace on main**.
-2. Setup runs automatically: it creates `.env` and installs dependencies.
+2. Setup runs automatically: it creates `.env` (with this Codespace's address, so logins work) and installs dependencies.
 3. Open two terminals: `cd backend && npm run dev` and `cd frontend && npm run dev`.
-4. Open the "Website" port (5173) from the **Ports** tab. Leave ports *Private*.
+4. Open the "Website" port (5173) from the **Ports** tab. Leave ports *Private*. Accounts, saved maps and forms all work here (data resets if the Codespace is deleted).
 
 Codespaces is free for a limited number of hours a month, and stops on its own when idle.
 
@@ -241,20 +266,41 @@ Summary below. Full details: [`docs/SECURITY.md`](docs/SECURITY.md).
   capabilities, CPU and memory limits.
 - **Strict browser security headers** (CSP, HSTS, no framing).
 - **Privacy:** visitor IPs and cookies are redacted from logs.
+- **Accounts:** scrypt password hashes, hashed session tokens in HttpOnly cookies,
+  brute-force limits on login, CSRF protection, per-user data isolation (all covered by tests).
 
-## 7. Theme
+### Backups
 
-White/cream paper with a pop of brown, like a printed map sheet.
+All accounts and maps live in one file inside the `cartex-data` Docker volume. Back it up regularly
+and keep copies **off the server**:
+
+```bash
+# on the server, from the cartex folder: writes cartex-YYYY-MM-DD.db
+docker compose exec api rm -f /data/backup.db
+docker compose exec api node -e "new (require('node:sqlite').DatabaseSync)('/data/cartex.db').exec(\"VACUUM INTO '/data/backup.db'\")"
+docker compose cp api:/data/backup.db ./cartex-$(date +%F).db
+```
+
+## 7. Design
+
+A dimly lit room: a deep teal backdrop with light from above and corners falling into shadow.
+Panels float on it as rounded, softly lit surfaces. Text is cream and the "pop" is vermillion.
+Buttons press in and spring back, with a quiet click.
 
 | Token | Hex | Use |
 |---|---|---|
-| `--cream-50` | `#FDFBF6` | panels, top bar |
-| `--cream-100` | `#F8F3E8` | page & map background |
-| `--brown-500` | `#8B5A2B` | buttons, accent bar, index contours |
-| `--brown-700` | `#5C3A1B` | headings, pressed states |
-| `--ink` | `#2E2419` | body text |
+| `--teal-950` / `--teal-900` | `#061615` / `#0B2422` | room shadows, backdrop |
+| `--teal-850` / `--teal-800` | `#0F2D2B` / `#133735` | panels, cards |
+| `--cream-50` / `--cream-100` | `#FBF6EA` / `#F3EAD6` | headings / body text |
+| `--cream-400` | `#A8A08A` | muted text |
+| `--verm-500` | `#E34F2C` | primary buttons, active tool, highlights |
+
+**Font: TWK Lausanne.** It's a commercial font (Weltkern), so it isn't included. Buy a web licence,
+put the `.woff2` files in `frontend/src/styles/fonts/`, and uncomment the `@font-face` block at the
+top of `theme.css`. Until then it falls back to Helvetica/Arial.
 
 UI colours: `frontend/src/styles/theme.css`. Map colours: `frontend/src/editor/palette.ts`.
+Logo: `frontend/src/shared/logo.ts` + `frontend/public/favicon.svg`.
 
 ## 8. Roadmap
 
@@ -267,4 +313,8 @@ UI colours: `frontend/src/styles/theme.css`. Map colours: `frontend/src/editor/p
 - [ ] **More terrain:** cliffs, marsh, rock, fields, fences, walls, bridges, spot heights.
 - [ ] **Smarter editing:** multi-select, copy/paste, rotate buildings, curved roads, layers panel.
 - [ ] **Map collar:** legend/key, printable sheet layout, PDF export.
-- [ ] **Database + accounts:** save maps to the server, share links.
+- [x] **Accounts:** log in, saved maps, delete account.
+- [x] **Home page, feedback form and update sign-up.**
+- [ ] **Sharing:** share links / view-only maps.
+- [ ] **Email sending:** password reset, sending the update emails (via a mail service, never from the server, which would leak its IP).
+- [ ] **Admin view:** read feedback and export the subscriber list.

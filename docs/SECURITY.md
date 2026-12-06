@@ -50,11 +50,13 @@ check it doesn't undo any of these.
 
 ## Still to do (as features arrive)
 
-- [ ] **User accounts**: use a proven library/provider. Never hand-roll
-      password storage. Session cookies must be `HttpOnly; Secure; SameSite=Lax`.
-- [ ] **CSRF protection** once cookies are used for login.
-- [ ] **Database**: separate DB user with minimal permissions; parameterised
-      queries only; nightly encrypted **off-server backups**, and test restoring them.
+- [x] **User accounts**: scrypt hashes (Node crypto), random 256-bit session tokens stored hashed,
+      cookies `HttpOnly; Secure; SameSite=Lax` with the `__Host-` prefix in production.
+- [x] **CSRF protection**: Origin/Sec-Fetch-Site check + JSON-only bodies (`middleware/csrf.ts`).
+- [x] **Login brute-force limit**: 10 failed attempts / 15 min per IP; same error + timing for unknown emails.
+- [ ] **Password reset** by email (needs a mail service).
+- [x] **Database**: SQLite with parameterised queries only. **Still to do:** nightly
+      encrypted **off-server backups**, and test restoring them (README → Backups).
 - [x] **Map data validation**: opened files (`frontend/src/editor/validate.ts`) and API uploads (`backend/src/schemas/mapDoc.ts`) are type-checked and size-limited; user text is never rendered as HTML.
 - [ ] **Cloudflare WAF / Bot Fight Mode** turned on in the dashboard.
 - [ ] Optional: put SSH behind Tailscale or Cloudflare Access so even port 22 closes.
