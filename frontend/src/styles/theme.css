@@ -1116,12 +1116,12 @@ body.app-editor {
 }
 
 /* ---------- Editor room ----------
-   Dark teal only (no blue), lit by a few big, open skylights that throw
-   faint, green-tinted pools of light: quiet enough not to draw the eye. */
+   Matches the canvas room (src/editor/room.ts): a dark teal wall with faint
+   skylight reflections, meeting a darker floor that rises toward the left. */
 body.app-editor::before {
   background:
-    radial-gradient(ellipse 34% 30% at 22% 12%, rgb(190 235 200 / 5.5%), rgb(190 235 200 / 2.5%) 45%, transparent 100%),
-    radial-gradient(ellipse 38% 32% at 70% 6%, rgb(190 235 200 / 5.5%), rgb(190 235 200 / 2.5%) 45%, transparent 100%),
-    radial-gradient(ellipse 42% 30% at 50% 78%, rgb(190 235 200 / 5.5%), rgb(190 235 200 / 2.5%) 45%, transparent 100%),
-    radial-gradient(ellipse 120% 95% at 50% 40%, #12302f 0%, #0b2122 55%, #061416 100%);
+    radial-gradient(ellipse 9% 16% at 26% 28%, rgb(190 235 200 / 5%), transparent 100%),
+    radial-gradient(ellipse 9% 16% at 49% 33%, rgb(190 235 200 / 5%), transparent 100%),
+    linear-gradient(167deg, transparent 0 62%, rgb(190 235 200 / 4%) 62.2%, #0a1e1f 62.6%, #061517 100%),
+    linear-gradient(180deg, #143532 0%, #0e2726 100%);
 }

@@ -13,6 +13,7 @@
 import type { Camera } from "./camera";
 import type { ViewOptions } from "./store";
 import { palette as c } from "./palette";
+import { drawRoom } from "./room";
 import {
   FOREST_INFO,
   KIND_INFO,
@@ -80,13 +81,6 @@ export const labelPx = (f: Feature, scale: number): number => (f.size ?? 30) * s
 
 // ---------------------------------------------------------------------------
 
-/** Big open skylights over the editor desk: [x, y, half-width, half-height], fractions of the view. */
-const SKYLIGHTS: readonly (readonly [number, number, number, number])[] = [
-  [0.22, 0.12, 0.34, 0.3],
-  [0.7, 0.06, 0.38, 0.32],
-  [0.5, 0.78, 0.42, 0.3],
-];
-
 export function renderMap(
   g: CanvasRenderingContext2D,
   doc: MapDoc,
@@ -100,35 +94,7 @@ export function renderMap(
     g.fillStyle = c.paper;
     g.fillRect(0, 0, w, h);
   } else {
-    // The "room": dark teal throughout, lit by a few big, open skylights that
-    // throw soft, faint pools of green-tinted light, with corners in shadow.
-    const r = Math.max(w, h);
-    const base = g.createRadialGradient(w / 2, h * 0.4, 0, w / 2, h * 0.4, r * 0.8);
-    base.addColorStop(0, c.desk);
-    base.addColorStop(0.55, c.deskMid);
-    base.addColorStop(1, c.deskDeep);
-    g.fillStyle = base;
-    g.fillRect(0, 0, w, h);
-
-    // Skylights: [x, y, half-width, half-height] as fractions of the view.
-    for (const [sx, sy, rx, ry] of SKYLIGHTS) {
-      g.save();
-      g.translate(sx * w, sy * h);
-      g.scale((rx * w) / r, (ry * h) / r);
-      const pool = g.createRadialGradient(0, 0, 0, 0, 0, r);
-      pool.addColorStop(0, c.deskLight);
-      pool.addColorStop(0.45, c.deskLightSoft);
-      pool.addColorStop(1, "rgba(190, 235, 200, 0)");
-      g.fillStyle = pool;
-      g.fillRect(-r, -r, r * 2, r * 2);
-      g.restore();
-    }
-
-    const vignette = g.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.3, w / 2, h * 0.45, r * 0.75);
-    vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
-    vignette.addColorStop(1, c.deskDark);
-    g.fillStyle = vignette;
-    g.fillRect(0, 0, w, h);
+    drawRoom(g, w, h); // the dark teal room with skylight reflections (room.ts)
   }
 
   const o = cam.toScreen({ x: 0, y: 0 });

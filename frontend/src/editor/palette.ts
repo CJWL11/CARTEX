@@ -9,11 +9,14 @@
  * separately in src/styles/theme.css.)
  */
 export const palette = {
-  desk: "#12302f", // dark teal room around the map sheet
-  deskMid: "#0b2122", // a little deeper away from the centre
-  deskDeep: "#061416", // far edges
-  deskLight: "rgba(190, 235, 200, 0.055)", // centre of a skylight pool: faint, green-tinted
-  deskLightSoft: "rgba(190, 235, 200, 0.025)", // its soft edge
+  // The editor "room" (see room.ts): dark teal wall and floor, faint skylight reflections.
+  deskWallTop: "#143532", // wall, up near the skylights
+  deskWall: "#0e2726", // wall, lower down
+  deskFloorFar: "#0a1e1f", // floor where it meets the wall
+  deskFloor: "#061517", // floor close to you
+  deskSkirting: "rgba(190, 235, 200, 0.05)", // faint line where floor meets wall
+  deskLight: "rgba(190, 235, 200, 0.06)", // core of the light reflected on the wall
+  deskLightSoft: "rgba(190, 235, 200, 0.03)", // its soft glow, and glints on the floor
   deskDark: "rgba(0, 0, 0, 0.4)", // corners falling into shadow
   paper: "#f7f1e3", // the map sheet itself
   sheetBorder: "#1a302c",
