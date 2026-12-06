@@ -1,0 +1,91 @@
+# =================================================================
+# CARTEX production stack (runs on the dedicated server)
+#
+#   ┌──────────┐   HTTPS   ┌────────────┐  outbound-only  ┌─────────────┐
+#   │ Visitor  │ ────────► │ Cloudflare │ ◄────────────── │ cloudflared │
+#   └──────────┘           └────────────┘   tunnel        └──────┬──────┘
+#                                                                │ private
+#                                                         ┌──────▼──────┐
+#                                                         │ web (nginx) │
+#                                                         └──────┬──────┘
+#                                                         /api/  │
+#                                                         ┌──────▼──────┐
+#                                                         │  api (node) │
+#                                                         └─────────────┘
+#
+# HOW THE SERVER IP STAYS HIDDEN
+#   - NO service below has a `ports:` section, so nothing is reachable
+#     from the internet on the server's IP address at all.
+#   - cloudflared makes an OUTBOUND connection to Cloudflare. Visitors
+#     only ever see Cloudflare's IPs in DNS and in their browser.
+#   - The server firewall (infra/server/harden.sh) blocks all inbound
+#     traffic except SSH.
+#
+# Start:   docker compose up -d --build
+# Logs:    docker compose logs -f
+# Stop:    docker compose down
+# =================================================================
+
+# Hardening applied to every container (YAML anchor, reused below).
+x-hardening: &hardening
+  restart: unless-stopped # auto-restart after crashes or reboots
+  read_only: true # container filesystem can't be modified
+  security_opt:
+    - no-new-privileges:true # processes can't gain extra permissions
+  cap_drop:
+    - ALL # drop every Linux "capability"; none are needed
+  logging:
+    driver: json-file
+    options: # cap log size so logs can't fill the disk
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  # ---------------- Backend API ----------------
+  api:
+    <<: *hardening
+    build: ./backend
+    env_file: .env
+    environment:
+      NODE_ENV: production
+    tmpfs:
+      - /tmp
+    networks: [internal]
+    deploy:
+      resources:
+        limits: { memory: 512m, cpus: "1.0" }
+
+  # ---------------- Website + reverse proxy ----------------
+  web:
+    <<: *hardening
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    tmpfs:
+      - /tmp # unprivileged nginx writes its cache/pid here
+    networks: [internal]
+    deploy:
+      resources:
+        limits: { memory: 128m, cpus: "0.5" }
+
+  # ---------------- Cloudflare Tunnel (IP masking) ----------------
+  cloudflared:
+    <<: *hardening
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      # The token tells cloudflared which tunnel to connect. Keep it secret.
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      - web
+    networks: [internal, egress]
+
+networks:
+  # Private network: containers can talk to each other, but `internal: true`
+  # means it has NO route to the internet. api and web can't make outbound
+  # calls, so even a compromised container can't "phone home".
+  internal:
+    internal: true
+  # Only cloudflared joins this one, because it must reach Cloudflare.
+  egress: {}

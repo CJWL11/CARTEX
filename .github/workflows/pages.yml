@@ -1,0 +1,67 @@
+# =================================================================
+# Publish the website to GitHub Pages (preview / test area)
+#
+# Runs on every push to main. Builds frontend/ as a static site and
+# publishes it to https://<user>.github.io/<repo>/
+#
+# Pages can only host static files, so the backend API is NOT included.
+# The build sets VITE_API_ENABLED=false and the site shows "Preview mode".
+#
+# ONE-TIME SETUP: repo Settings -> Pages -> Source: "GitHub Actions".
+# =================================================================
+name: Deploy preview to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # also allows a manual run from the Actions tab
+
+# Least-privilege permissions: only what publishing to Pages needs.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never run two deployments at once.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Use the lockfile if it's committed (reproducible), otherwise resolve fresh.
+      - name: Install dependencies
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Build static site
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_API_ENABLED: "false"
+        run: npm run build
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,26 @@
+// =================================================================
+// GitHub Codespaces / VS Code Dev Container
+//
+// Runs the full CARTEX stack (website + API) in the cloud, with nothing
+// to install on your PC. On GitHub: Code -> Codespaces -> Create.
+// Once it opens, run `npm run dev` in two terminals (see README section 3b).
+//
+// Forwarded ports are PRIVATE by default (only you, signed in to GitHub,
+// can open them). Keep them private.
+// =================================================================
+{
+  "name": "CARTEX",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "forwardPorts": [5173, 3000],
+  "portsAttributes": {
+    "5173": { "label": "Website", "onAutoForward": "openBrowser" },
+    "3000": { "label": "API", "onAutoForward": "silent" }
+  },
+  // First-time setup: create .env from the template and install dependencies.
+  "postCreateCommand": "[ -f .env ] || cp .env.example .env; (cd backend && npm install) && (cd frontend && npm install)",
+  "customizations": {
+    "vscode": {
+      "extensions": ["EditorConfig.EditorConfig"]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Force LF line endings in the repo so shell scripts and Docker files
+# work on the Linux server even though we develop on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pmtiles binary

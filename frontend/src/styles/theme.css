@@ -1,0 +1,197 @@
+/* ==================================================================
+   CARTEX theme: white/cream with a pop of brown.
+
+   Every colour is defined ONCE here as a CSS variable. To change the
+   look of the whole site, edit these values; nothing else needs touching.
+   The same palette is mirrored in src/map/palette.ts for the map itself.
+   ================================================================== */
+:root {
+  /* Base: warm paper tones */
+  --cream-50: #fdfbf6; /* lightest, cards/panels */
+  --cream-100: #f8f3e8; /* page background */
+  --cream-200: #f1e9d6; /* borders, subtle fills */
+  --cream-300: #e4d7bb; /* dividers */
+
+  /* Accent: the "pop of brown" */
+  --brown-400: #b88a5a; /* soft brown, hover/secondary */
+  --brown-500: #8b5a2b; /* main accent, buttons, highlights */
+  --brown-700: #5c3a1b; /* deep brown, pressed states, headings */
+
+  /* Text */
+  --ink: #2e2419; /* near-black with a warm tint */
+  --ink-muted: #7a6a58;
+
+  /* Feedback */
+  --ok: #5b7a3a;
+  --error: #a33b2b;
+
+  /* Shape & type */
+  --radius: 8px;
+  --shadow: 0 1px 2px rgb(46 36 25 / 8%), 0 4px 12px rgb(46 36 25 / 6%);
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --topbar-h: 56px;
+  --panel-w: 260px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--cream-100);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--cream-50);
+  border-bottom: 3px solid var(--brown-500); /* the brown "pop" */
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-mark {
+  color: var(--brown-500);
+  font-size: 22px;
+}
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  color: var(--brown-700);
+}
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 14px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn-primary {
+  background: var(--brown-500);
+  color: var(--cream-50);
+}
+.btn-primary:hover {
+  background: var(--brown-700);
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--cream-300);
+  color: var(--brown-700);
+}
+.btn-ghost:hover {
+  border-color: var(--brown-400);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--brown-400);
+  outline-offset: 2px;
+}
+
+/* ---------- Layout ---------- */
+.workspace {
+  display: flex;
+  height: calc(100% - var(--topbar-h));
+}
+
+.panel {
+  width: var(--panel-w);
+  flex-shrink: 0;
+  padding: 16px;
+  background: var(--cream-50);
+  border-right: 1px solid var(--cream-200);
+  overflow-y: auto;
+}
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--brown-700);
+  margin: 16px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--cream-300);
+}
+.panel-title:first-child {
+  margin-top: 0;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.toggle input {
+  accent-color: var(--brown-500);
+}
+.muted {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.status {
+  margin-top: 24px;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--cream-200);
+  color: var(--ink-muted);
+}
+.status.ok {
+  color: var(--ok);
+}
+.status.error {
+  color: var(--error);
+}
+
+#map {
+  flex: 1;
+  position: relative;
+}
+
+/* ---------- MapLibre control tweaks to match theme ---------- */
+.maplibregl-ctrl-group {
+  background: var(--cream-50) !important;
+  box-shadow: var(--shadow) !important;
+}
+.maplibregl-ctrl-scale {
+  background: rgb(253 251 246 / 85%) !important;
+  border-color: var(--brown-700) !important;
+  color: var(--brown-700) !important;
+}
+
+/* Small screens: panel collapses above the map */
+@media (max-width: 720px) {
+  .workspace {
+    flex-direction: column;
+  }
+  .panel {
+    width: 100%;
+    max-height: 35%;
+    border-right: none;
+    border-bottom: 1px solid var(--cream-200);
+  }
+}

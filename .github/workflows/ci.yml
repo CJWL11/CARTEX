@@ -1,0 +1,36 @@
+# =================================================================
+# CI: safety checks on every push and pull request.
+#   - type-checks and builds the backend and the frontend
+#   - npm audit: fails on HIGH/CRITICAL known vulnerabilities in
+#     production dependencies
+# A red ✗ on GitHub means something is broken. Fix it before deploying.
+# =================================================================
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Build (includes type-check)
+        run: npm run build
+      - name: Security audit
+        run: npm audit --omit=dev --audit-level=high

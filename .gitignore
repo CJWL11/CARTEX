@@ -1,0 +1,40 @@
+# ---------------------------------------------------------------
+# CARTEX .gitignore
+# Anything listed here is NEVER committed to git.
+# Secrets (.env files, tunnel tokens) MUST stay out of git: once a
+# secret is pushed to GitHub, treat it as leaked and rotate it.
+# ---------------------------------------------------------------
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Secrets / environment. .env.example is the only one that is committed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+cloudflared/*.json
+infra/cloudflared/*.json
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Editor / OS clutter
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local map data (big files live on the server, not in git)
+data/
+*.pmtiles
+*.mbtiles

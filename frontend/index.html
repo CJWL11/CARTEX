@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="CARTEX: design custom topographic maps for your games." />
+    <!-- Don't send our URL to other sites when users click external links. -->
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>CARTEX</title>
+  </head>
+  <body>
+    <!--
+      Page layout:
+        header  : brand + top actions
+        aside   : tool panel (layers, drawing tools; to be built)
+        main    : the map itself
+    -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◬</span>
+        <span class="brand-name">CARTEX</span>
+      </div>
+      <nav class="topbar-actions">
+        <button type="button" class="btn btn-ghost" id="btn-new">New map</button>
+        <button type="button" class="btn btn-primary" id="btn-save">Save</button>
+      </nav>
+    </header>
+
+    <div class="workspace">
+      <aside class="panel" aria-label="Map tools">
+        <h2 class="panel-title">Layers</h2>
+        <label class="toggle"><input type="checkbox" data-layer-group="contours" checked /> Contours</label>
+        <label class="toggle"><input type="checkbox" data-layer-group="hillshade" checked /> Hillshade</label>
+        <label class="toggle"><input type="checkbox" data-layer-group="labels" checked /> Labels</label>
+
+        <h2 class="panel-title">Tools</h2>
+        <p class="muted">Drawing tools (markers, routes, zones) come next.</p>
+
+        <div class="status" id="api-status" role="status">Checking server…</div>
+      </aside>
+
+      <main id="map" aria-label="Map"></main>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
