@@ -6,6 +6,11 @@
    casting a long shadow into the dark.
    ================================================================== */
 
+/* Wordmark accent (also used on the builder page via theme tokens) */
+.brand-x {
+  color: var(--verm-500);
+}
+
 .app-home {
   overflow-x: hidden;
 }
@@ -356,22 +361,6 @@ main {
   color: var(--cream-300);
 }
 
-/* ---------- Privacy ---------- */
-.prose h2 {
-  font-size: 26px;
-  margin-bottom: 16px;
-}
-.prose ul {
-  margin: 0;
-  padding-left: 20px;
-  display: grid;
-  gap: 10px;
-  color: var(--cream-300);
-}
-.prose strong {
-  color: var(--cream-50);
-}
-
 /* ---------- Footer ---------- */
 .site-footer {
   display: flex;
@@ -379,7 +368,7 @@ main {
   gap: 20px;
   max-width: 1180px;
   margin: 90px auto 0;
-  padding: 28px 24px 40px;
+  padding: 28px 24px 28px;
   border-top: 1px solid var(--line);
 }
 .footer-nav {
@@ -394,6 +383,34 @@ main {
 }
 .footer-nav a:hover {
   color: var(--cream-50);
+}
+
+/* ---------- Privacy bar (plain strip at the very bottom, no card) ---------- */
+.privacy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  padding: 14px max(24px, calc((100vw - 1180px) / 2 + 24px)) 18px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--cream-500);
+  background: rgb(0 0 0 / 28%);
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 90px;
+}
+.privacy-bar strong {
+  color: var(--cream-300);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.privacy-bar span + span::before {
+  content: "·";
+  margin-right: 18px;
+  margin-left: -10px;
+  color: var(--cream-500);
 }
 
 /* ---------- Responsive ---------- */

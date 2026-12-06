@@ -13,6 +13,13 @@ import { button, el } from "./dom";
 export function mountChrome(): void {
   installClickSounds();
   document.querySelectorAll<HTMLElement>("[data-logo]").forEach((n) => (n.innerHTML = LOGO_SVG));
+  // Wordmark: "CARTE" + a vermillion "X" (X marks the spot).
+  document.querySelectorAll<HTMLElement>(".brand-name").forEach((n) => {
+    const x = document.createElement("span");
+    x.className = "brand-x";
+    x.textContent = "X";
+    n.replaceChildren("CARTE", x);
+  });
   const sound = document.getElementById("btn-sound");
   if (sound) mountSoundToggle(sound);
   const account = document.getElementById("account");

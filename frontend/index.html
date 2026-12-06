@@ -18,7 +18,7 @@
         steps     : how it works
         maps      : your saved maps (needs login) + "continue where you left off"
         feedback  : feedback form + update emails sign-up
-        privacy   : what we store and why
+        privacy   : slim privacy bar at the very bottom
       Behaviour: src/home.ts. Styles: src/styles/home.css.
     -->
     <header class="site-header surface">
@@ -182,21 +182,6 @@
           </form>
         </div>
       </section>
-
-      <!-- ============ PRIVACY ============ -->
-      <section id="privacy" class="section narrow">
-        <div class="card surface prose">
-          <h2>Privacy, in plain English</h2>
-          <ul>
-            <li><strong>Account:</strong> we store your email, name and the maps you save, only to run your account. Passwords are stored as one-way hashes, never as text.</li>
-            <li><strong>Feedback:</strong> we store your message, plus your email only if you choose to add it.</li>
-            <li><strong>Update emails:</strong> only if you tick the box. Every email has an unsubscribe link.</li>
-            <li><strong>In your browser:</strong> unsaved work and preferences (like click sounds) are kept in your browser's local storage, not on our servers.</li>
-            <li><strong>No tracking:</strong> no ads, no third-party trackers, no selling data.</li>
-            <li><strong>Delete anytime:</strong> delete your account from the account menu; your maps go with it.</li>
-          </ul>
-        </div>
-      </section>
     </main>
 
     <footer class="site-footer">
@@ -211,6 +196,16 @@
         <a href="#privacy">Privacy</a>
       </nav>
     </footer>
+
+    <aside id="privacy" class="privacy-bar" aria-label="Privacy">
+      <strong>Privacy</strong>
+      <span>Account: your email, name and saved maps, only to run your account. Passwords are stored as one-way hashes.</span>
+      <span>Feedback: your message, plus your email only if you add it.</span>
+      <span>Update emails: only if you tick the box, with an unsubscribe link in every email.</span>
+      <span>Unsaved work and preferences stay in your browser.</span>
+      <span>No ads, no third-party trackers, no selling data.</span>
+      <span>Delete your account any time from the account menu.</span>
+    </aside>
 
     <script type="module" src="/src/home.ts"></script>
   </body>
