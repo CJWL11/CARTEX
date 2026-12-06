@@ -163,9 +163,6 @@ p {
   letter-spacing: 0.22em;
   color: var(--cream-50);
 }
-.brand-x {
-  color: var(--verm-500); /* the vermillion X in CARTEX */
-}
 
 /* ---------- Surfaces (rounded, lit from above) ---------- */
 .surface {

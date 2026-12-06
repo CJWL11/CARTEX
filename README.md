@@ -312,7 +312,7 @@ Buttons press in and spring back, with a quiet click.
 font stack (`--font-display`), so a licensed copy of Folio takes over automatically once it is installed. Body text uses `--font-body`.
 Font loading is set up in `frontend/src/styles/fonts.css`.
 
-**Logo:** two contour lines with a vermillion point on a blue-green tile. The X in the CARTEX wordmark is vermillion.
+**Logo:** two contour lines with a vermillion point on a blue-green tile. The CARTEX wordmark is plain cream.
 **Home page:** privacy notes are a slim bar at the bottom of the page.
 
 UI colours: `frontend/src/styles/theme.css`. Map colours: `frontend/src/editor/palette.ts`.

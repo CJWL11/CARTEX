@@ -3,7 +3,7 @@
  *
  * Synthesised with the Web Audio API, so there's no audio file to download.
  * Each click is a ~10 ms burst of band-passed noise (the sharp "tick" of the
- * switch, around 1.2 kHz) layered with a soft low "thock" (a sine falling from
+ * switch, around 2 kHz) layered with a soft low "thock" (a sine falling from
  * ~160 Hz to ~90 Hz over ~30 ms). It's deliberately very quiet, and anyone can
  * switch it off with the speaker button. The choice is remembered.
  */
@@ -38,10 +38,10 @@ export function playClick(): void {
     src.buffer = noise;
     const band = ctx.createBiquadFilter();
     band.type = "bandpass";
-    band.frequency.value = 1250;
-    band.Q.value = 1;
+    band.frequency.value = 2000; // brighter, less muffled
+    band.Q.value = 0.8;
     const tickGain = ctx.createGain();
-    tickGain.gain.setValueAtTime(0.07, t);
+    tickGain.gain.setValueAtTime(0.08, t);
     tickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
     src.connect(band).connect(tickGain).connect(ctx.destination);
     src.start(t);
@@ -53,7 +53,7 @@ export function playClick(): void {
     osc.frequency.exponentialRampToValueAtTime(90, t + 0.03);
     const bodyGain = ctx.createGain();
     bodyGain.gain.setValueAtTime(0.0001, t);
-    bodyGain.gain.exponentialRampToValueAtTime(0.06, t + 0.003);
+    bodyGain.gain.exponentialRampToValueAtTime(0.04, t + 0.003); // lighter body
     bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
     osc.connect(bodyGain).connect(ctx.destination);
     osc.start(t);
