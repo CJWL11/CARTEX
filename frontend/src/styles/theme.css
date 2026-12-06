@@ -2,7 +2,7 @@
    CARTEX theme (shared by every page)
 
    Palette
-     Deep forest green       : the backdrop: a dimly lit room
+     Deep muted blue-green   : the backdrop: a dimly lit room
      Cream                   : text and accents
      Vermillion              : the pop (primary actions, highlights)
 
@@ -14,15 +14,15 @@
    both self-hosted. See fonts.css, which sets the tokens and loads after this file. */
 
 :root {
-  /* Deep forest green (token names kept as --teal-* so nothing breaks):
+  /* Deep muted blue-green (token names kept as --teal-* so nothing breaks):
      from the darkest corner of the room to raised surfaces */
-  --teal-950: #050d09;
-  --teal-900: #0a1811;
-  --teal-850: #0f2219;
-  --teal-800: #15301f;
-  --teal-700: #1d4029;
-  --teal-600: #2a5538;
-  --teal-500: #3a6d49;
+  --teal-950: #050c0b;
+  --teal-900: #0a1715;
+  --teal-850: #10201e;
+  --teal-800: #162a27;
+  --teal-700: #1f3834;
+  --teal-600: #2b4c46;
+  --teal-500: #3c625b;
 
   /* Cream: text & accents */
   --cream-50: #fbf6ea;
@@ -75,7 +75,7 @@ html {
 
 /* ---------- The room ----------
    A warm light overhead, a lighter "wall" fading into a darker "floor" in
-   forest green, and the corners falling away into near-black. The layers are
+   muted blue-green, and the corners falling away into near-black. The layers are
    fixed pseudo-elements (cheap, composited), not background-attachment. */
 body {
   margin: 0;
@@ -426,7 +426,7 @@ p {
   overflow: visible;
 }
 .dialog::backdrop {
-  background: rgb(2 8 5 / 72%);
+  background: rgb(2 7 7 / 72%);
   backdrop-filter: blur(6px);
 }
 .dialog-body {
@@ -713,7 +713,7 @@ body.app-editor {
   gap: 6px;
 }
 .zoom-controls .btn-icon {
-  background: rgb(15 34 25 / 85%);
+  background: rgb(16 32 30 / 85%);
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-1);
 }
@@ -729,7 +729,7 @@ body.app-editor {
   padding: 0 14px;
   font-size: 12px;
   color: var(--cream-300);
-  background: rgb(5 13 9 / 72%);
+  background: rgb(5 12 11 / 72%);
   backdrop-filter: blur(10px);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
