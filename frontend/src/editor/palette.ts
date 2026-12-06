@@ -1,7 +1,7 @@
 /**
  * palette.ts: every colour used to DRAW the map.
  *
- * Classic topographic convention, tuned to the CARTEX teal / cream / vermillion theme:
+ * Classic topographic convention, tuned to the CARTEX blue-green / cream / vermillion theme:
  * cream paper, brown contours, muted blue water, soft green
  * woodland, warm road colours with brown casings.
  *
@@ -9,15 +9,15 @@
  * separately in src/styles/theme.css.)
  */
 export const palette = {
-  desk: "#112320", // the dark forest-green "room" around the map sheet
+  desk: "#112320", // the dark blue-green "room" around the map sheet
   deskLight: "#1d3531", // pool of light under the sheet
   deskDark: "#050c0b", // corners falling into shadow
   paper: "#f7f1e3", // the map sheet itself
-  sheetBorder: "#143836",
+  sheetBorder: "#1a302c",
 
-  grid: "rgba(20, 56, 54, 0.16)",
-  gridMajor: "rgba(20, 56, 54, 0.42)",
-  gridLabel: "#1f4f4b",
+  grid: "rgba(24, 46, 42, 0.16)",
+  gridMajor: "rgba(24, 46, 42, 0.42)",
+  gridLabel: "#2a4741",
 
   wood: "#d6e3bd",
   woodTree: "#7d9b58",
