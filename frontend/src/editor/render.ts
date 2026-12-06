@@ -91,15 +91,35 @@ export function renderMap(
   g.save();
   if (opts.forExport) {
     g.fillStyle = c.paper;
+    g.fillRect(0, 0, w, h);
   } else {
-    // The "room": a pool of light in the middle, corners fading into shadow.
-    const light = g.createRadialGradient(w / 2, h * 0.42, 0, w / 2, h * 0.42, Math.max(w, h) * 0.8);
+    // The "room", as on the home page: dark teal at the top sinking into deep
+    // blue, a soft green-tinted light falling from above, and dark corners.
+    const depth = g.createLinearGradient(0, 0, 0, h);
+    depth.addColorStop(0, c.desk);
+    depth.addColorStop(0.38, c.deskMid);
+    depth.addColorStop(0.74, c.deskBlue);
+    depth.addColorStop(1, c.deskDeep);
+    g.fillStyle = depth;
+    g.fillRect(0, 0, w, h);
+
+    const r = Math.max(w, h);
+    g.save();
+    g.translate(w / 2, -0.08 * h);
+    g.scale(0.7 * w / r, 0.45 * h / r);
+    const light = g.createRadialGradient(0, 0, 0, 0, 0, r);
     light.addColorStop(0, c.deskLight);
-    light.addColorStop(0.55, c.desk);
-    light.addColorStop(1, c.deskDark);
+    light.addColorStop(0.7, "rgba(190, 235, 200, 0)");
     g.fillStyle = light;
+    g.fillRect(-r * 2, -r * 2, r * 4, r * 4);
+    g.restore();
+
+    const vignette = g.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.3, w / 2, h * 0.45, r * 0.75);
+    vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vignette.addColorStop(1, c.deskDark);
+    g.fillStyle = vignette;
+    g.fillRect(0, 0, w, h);
   }
-  g.fillRect(0, 0, w, h);
 
   const o = cam.toScreen({ x: 0, y: 0 });
   const sw = doc.width * cam.scale;

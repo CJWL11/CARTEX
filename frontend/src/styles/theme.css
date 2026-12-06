@@ -1114,3 +1114,12 @@ body.app-editor {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Editor room ----------
+   Same light as the home page: dark teal at the top sinking into deep blue,
+   with a soft green-tinted light from above. */
+body.app-editor::before {
+  background:
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgb(190 235 200 / 9%), transparent 70%),
+    linear-gradient(180deg, var(--teal-900) 0%, var(--teal-950) 38%, #061224 74%, #040a16 100%);
+}
