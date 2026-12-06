@@ -7,6 +7,7 @@
  *   Chrome : logo, click sounds, account menu     (shared/chrome.ts)
  */
 import "./styles/theme.css";
+import "./styles/fonts.css";
 import { Store } from "./editor/store";
 import { Editor } from "./editor/editor";
 import { mountUi } from "./ui/ui";

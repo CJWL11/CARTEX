@@ -7,6 +7,7 @@
  *   - feedback + update-email forms
  */
 import "./styles/theme.css";
+import "./styles/fonts.css";
 import "./styles/home.css";
 import { api, API_ENABLED, type MapSummary } from "./api/client";
 import { Camera } from "./editor/camera";
