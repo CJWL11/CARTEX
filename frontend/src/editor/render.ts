@@ -264,52 +264,106 @@ function tuft(p: Pen, x: number, y: number, color: string): void {
   p.stroke();
 }
 
-/** Each forest type is a small repeating tile; they are drawn once and cached. */
+/**
+ * Each forest type is one large tile of trees scattered at random (seeded, so it
+ * looks the same every time) rather than a small, obviously repeating grid.
+ * Trees near an edge are also drawn on the opposite side so the tile wraps
+ * without seams. Tiles are drawn at 2x for sharp edges and cached.
+ */
 const forestTiles = new Map<ForestType, HTMLCanvasElement>();
+const TILE_RES = 2; // tile pixels per CSS pixel
+
+/** Small deterministic random generator (mulberry32). */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 function getForestTile(type: ForestType): HTMLCanvasElement {
   const cached = forestTiles.get(type);
   if (cached) return cached;
 
-  const size = { deciduous: 22, coniferous: 20, mixed: 30, scrub: 26, orchard: 16 }[type];
   const t = document.createElement("canvas");
-  t.width = t.height = size;
   const p = t.getContext("2d")!;
 
-  switch (type) {
-    case "deciduous":
-      roundTree(p, 5, 5, c.woodTree);
-      roundTree(p, 16, 15, c.woodTree);
-      break;
-    case "coniferous":
-      firTree(p, 5, 6, c.woodConiferousTree);
-      firTree(p, 15, 16, c.woodConiferousTree);
-      break;
-    case "mixed": // round and pointed trees alternating like a chessboard
-      roundTree(p, 7, 7, c.woodTree);
-      firTree(p, 22, 7, c.woodConiferousTree);
-      firTree(p, 7, 22, c.woodConiferousTree);
-      roundTree(p, 22, 22, c.woodTree);
-      break;
-    case "scrub": // sparse tufts and dots
-      tuft(p, 6, 8, c.woodScrubTree);
-      tuft(p, 19, 19, c.woodScrubTree);
-      p.fillStyle = c.woodScrubTree;
-      for (const [x, y] of [[19, 6], [8, 21]] as const) {
-        p.beginPath();
-        p.arc(x, y, 1, 0, Math.PI * 2);
-        p.fill();
+  if (type === "orchard") {
+    // Orchards really are planted in rows, so they keep a regular grid.
+    const size = 16;
+    t.width = t.height = size * TILE_RES;
+    p.scale(TILE_RES, TILE_RES);
+    p.fillStyle = c.woodOrchardTree;
+    p.beginPath();
+    p.arc(8, 8, 2.4, 0, Math.PI * 2);
+    p.fill();
+    forestTiles.set(type, t);
+    return t;
+  }
+
+  // Jittered grid: one possible tree per cell, nudged well off-centre,
+  // some cells left empty, sizes varied a little. Reads as natural scatter.
+  const { spacing, empty } = {
+    deciduous: { spacing: 13, empty: 0.22 },
+    coniferous: { spacing: 12, empty: 0.2 },
+    mixed: { spacing: 13, empty: 0.22 },
+    scrub: { spacing: 15, empty: 0.4 },
+  }[type];
+  const cells = 12;
+  const size = cells * spacing;
+  t.width = t.height = size * TILE_RES;
+  p.scale(TILE_RES, TILE_RES);
+  const rand = seeded(0x51ab1e + type.length * 977);
+
+  for (let j = 0; j < cells; j++) {
+    for (let i = 0; i < cells; i++) {
+      if (rand() < empty) continue;
+      // offset rows by half a cell, then jitter up to ~45% of a cell each way
+      const x = (i + 0.5 + (j % 2) * 0.5 + (rand() - 0.5) * 0.9) * spacing;
+      const y = (j + 0.5 + (rand() - 0.5) * 0.9) * spacing;
+      const k = 0.8 + rand() * 0.4;
+      const pick = rand();
+      // draw the tree, plus wrapped copies where it crosses an edge
+      for (const dx of [-size, 0, size]) {
+        for (const dy of [-size, 0, size]) {
+          const tx = x + dx;
+          const ty = y + dy;
+          if (tx < -8 || tx > size + 8 || ty < -8 || ty > size + 8) continue;
+          p.save();
+          p.translate(tx, ty);
+          p.scale(k, k);
+          if (type === "deciduous") roundTree(p, 0, 0, c.woodTree);
+          else if (type === "coniferous") firTree(p, 0, 0, c.woodConiferousTree);
+          else if (type === "mixed") {
+            if (pick < 0.5) roundTree(p, 0, 0, c.woodTree);
+            else firTree(p, 0, 0, c.woodConiferousTree);
+          } else if (pick < 0.6) tuft(p, 0, 0, c.woodScrubTree);
+          else {
+            p.fillStyle = c.woodScrubTree;
+            p.beginPath();
+            p.arc(0, 0, 1, 0, Math.PI * 2);
+            p.fill();
+          }
+          p.restore();
+        }
       }
-      break;
-    case "orchard": // small round trees on a regular, aligned grid
-      p.fillStyle = c.woodOrchardTree;
-      p.beginPath();
-      p.arc(8, 8, 2.4, 0, Math.PI * 2);
-      p.fill();
-      break;
+    }
   }
   forestTiles.set(type, t);
   return t;
+}
+
+/**
+ * How big the tree symbols are drawn at this zoom. They grow only gently as
+ * you zoom (cube root of the zoom), so they stay legible symbols rather than
+ * ballooning in close or vanishing when zoomed out.
+ */
+function treeSymbolScale(cam: Camera): number {
+  return Math.min(1.8, Math.max(0.55, Math.cbrt(cam.scale / 0.4)));
 }
 
 /** Outline colour of each woodland type. */
@@ -325,13 +379,15 @@ function drawWoodland(g: CanvasRenderingContext2D, cam: Camera, fs: Feature[], o
   if (!fs.length) return;
   // One pattern per forest type, created lazily for this frame.
   const patterns = new Map<ForestType, CanvasPattern | null>();
+  const k = treeSymbolScale(cam) / TILE_RES;
   for (const f of fs) {
     const type = f.forestType ?? "deciduous";
     let pattern = patterns.get(type);
     if (pattern === undefined) {
       pattern = g.createPattern(getForestTile(type), "repeat");
-      // Anchor the pattern to the sheet so trees don't "swim" when panning.
-      pattern?.setTransform(new DOMMatrix().translateSelf(origin.x, origin.y));
+      // Anchor the pattern to the sheet so trees don't "swim" when panning,
+      // and scale it only gently with zoom.
+      pattern?.setTransform(new DOMMatrix().translateSelf(origin.x, origin.y).scaleSelf(k, k));
       patterns.set(type, pattern);
     }
     tracePath(g, cam, f.points, true);
