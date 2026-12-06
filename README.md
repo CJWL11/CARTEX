@@ -32,20 +32,33 @@ game-world planning, and more.
 
 | Tool | Key | How |
 |---|---|---|
-| Select | `V` | Click a feature to select. Drag to move it. Drag a square handle to reshape. Double-click an edge to add a point. `Delete` removes the feature (or just the highlighted point). |
-| Road | `R` | Click points, then double-click or `Enter` to finish. Pick main road / secondary / minor / track / footpath in the panel. |
-| River | `S` | Click along the course of the river. |
-| Tree line / hedge | `H` | Click along the line; trees are spaced automatically. |
-| Contour | `C` | Draw a line of equal height. Click the first point to close a loop round a hill. Every 50 m is drawn bold. |
-| Woodland | `F` | Click around the edge. Click the first point or press `Enter` to close. |
-| Lake | `L` | Click around the shore. |
-| Building | `B` | Drag a rectangle (`Shift` = square). Its size shows while you drag. |
-| Text | `T` | Click to place a label, then type its text. |
-| Measure | `M` | Click points to see each leg's distance and **compass bearing**, plus the total. |
+| Select | `1` | Click a feature to select. Drag to move it. Drag a square handle to reshape. Double-click an edge to add a point. |
+| Road | `2` | Click points, then double-click, `Enter` or right-click to finish. |
+| River | `3` | Click along the course of the river. |
+| Tree line | `4` | Click along the line; trees are spaced automatically. |
+| Contour | `5` | Draw a line of equal height. Click the first point to close a loop round a hill. Every 50 m is drawn bold. |
+| Woodland | `6` | Click around the edge. Click the first point, press `Enter` or right-click to close. |
+| Lake | `7` | Click around the shore. Click the first point, press `Enter` or right-click to close. |
+| Building | `8` | Drag a rectangle (`Shift` = square). Its size shows while you drag. |
+| Text | `9` | Click to place a label, then type its text in the panel. |
+| Measure | `0` | Click points to see each leg's distance and **compass bearing**, plus the total. |
 
+- **Select:** left-drag on empty space to draw a selection box. `Shift`+click adds or removes a feature.
+  Dragging moves everything selected. Arrow keys nudge (`Shift` = 10 m). `Delete` removes the selection.
+- **Types:** roads (main, secondary, minor, track, footpath), rivers (stream, river, major river),
+  tree lines (hedge, tree line, tree belt) and woodland (deciduous, coniferous, mixed, scrub/heath, orchard).
+  Choose the type in the side panel before drawing, or change it afterwards in the properties panel.
+- **Finishing:** right-click without dragging finishes what you're drawing (keeping the points placed so far)
+  and returns to Select. Every tool also goes back to Select automatically after it makes something.
+- **Measure:** works like a ruler, with a ticked scale and the distance and bearing along each leg.
+  Finished measurements stay on the map until you clear them with **Clear measurements** in the Measure panel
+  (or `Esc` in the Measure tool). They are not saved in the map.
+- **Copy / paste:** `Ctrl+C`, `Ctrl+X`, `Ctrl+V` (pastes at the cursor), `Ctrl+D` or the Duplicate button.
+  `Ctrl+A` selects all. The clipboard is kept in the browser, so it works across tabs.
+- **New maps** are titled "Untitled".
 - **Live measurements:** while drawing, each segment shows its length, the total length and, for areas, the area.
   Select any feature to see its length, area, perimeter or grid reference in the panel.
-- **Pan:** right-drag, middle-drag or `Space` + drag. **Zoom:** mouse wheel, `+`/`−`, or `0` to fit.
+- **Pan:** right-drag, middle-drag or `Space` + drag. **Zoom:** mouse wheel or `+`/`−`. `Home` fits the map to the window.
 - **Snapping:** new points snap to existing points, so roads join cleanly. Optional grid snap.
   Hold `Shift` while drawing to lock angles to 15° steps.
 - **Grid & grid refs:** squares are numbered from the bottom-left, like a real map. The status bar
@@ -177,7 +190,6 @@ cd frontend && npm run dev
 ```
 Open **http://localhost:5173**. On a first visit you should see the example map
 "Kestrel Valley" in the editor, and "Server connected" in the side panel.
-Lake District with brown contours, and "Server connected" in the sidebar.
 
 ### 3b. Test on GitHub (current stage: no domain or server needed)
 
@@ -295,9 +307,13 @@ Buttons press in and spring back, with a quiet click.
 | `--cream-400` | `#A8A08A` | muted text |
 | `--verm-500` | `#E34F2C` | primary buttons, active tool, highlights |
 
-**Font: TWK Lausanne.** It's a commercial font (Weltkern), so it isn't included. Buy a web licence,
-put the `.woff2` files in `frontend/src/styles/fonts/`, and uncomment the `@font-face` block at the
-top of `theme.css`. Until then it falls back to Helvetica/Arial.
+**Font: Archivo.** A free grotesque under the SIL Open Font License, self-hosted in
+`frontend/src/styles/fonts/` (licence alongside it). It is a stand-in for Folio: `"Folio"` is first in the
+font stack, so a licensed copy of Folio takes over automatically once it is installed.
+Font loading is set up in `frontend/src/styles/fonts.css`.
+
+**Logo:** two contour lines with a vermillion point on a teal tile. The X in the CARTEX wordmark is vermillion.
+**Home page:** privacy notes are a slim bar at the bottom of the page.
 
 UI colours: `frontend/src/styles/theme.css`. Map colours: `frontend/src/editor/palette.ts`.
 Logo: `frontend/src/shared/logo.ts` + `frontend/public/favicon.svg`.
@@ -311,7 +327,8 @@ Logo: `frontend/src/shared/logo.ts` + `frontend/public/favicon.svg`.
 - [x] **Preview hosting:** GitHub Pages + Codespaces (section 3b).
 - [ ] **Gaming markers:** objectives, spawn points, rally points and custom icons.
 - [ ] **More terrain:** cliffs, marsh, rock, fields, fences, walls, bridges, spot heights.
-- [ ] **Smarter editing:** multi-select, copy/paste, rotate buildings, curved roads, layers panel.
+- [x] **Multi-select and copy/paste** (box select, Ctrl+C/X/V/D).
+- [ ] **Smarter editing:** rotate buildings, curved roads, layers panel.
 - [ ] **Map collar:** legend/key, printable sheet layout, PDF export.
 - [x] **Accounts:** log in, saved maps, delete account.
 - [x] **Home page, feedback form and update sign-up.**
