@@ -1116,10 +1116,12 @@ body.app-editor {
 }
 
 /* ---------- Editor room ----------
-   Same light as the home page: dark teal at the top sinking into deep blue,
-   with a soft green-tinted light from above. */
+   Dark teal only (no blue), lit by a few big, open skylights that throw
+   faint, green-tinted pools of light: quiet enough not to draw the eye. */
 body.app-editor::before {
   background:
-    radial-gradient(ellipse 70% 45% at 50% -8%, rgb(190 235 200 / 9%), transparent 70%),
-    linear-gradient(180deg, var(--teal-900) 0%, var(--teal-950) 38%, #061224 74%, #040a16 100%);
+    radial-gradient(ellipse 34% 30% at 22% 12%, rgb(190 235 200 / 5.5%), rgb(190 235 200 / 2.5%) 45%, transparent 100%),
+    radial-gradient(ellipse 38% 32% at 70% 6%, rgb(190 235 200 / 5.5%), rgb(190 235 200 / 2.5%) 45%, transparent 100%),
+    radial-gradient(ellipse 42% 30% at 50% 78%, rgb(190 235 200 / 5.5%), rgb(190 235 200 / 2.5%) 45%, transparent 100%),
+    radial-gradient(ellipse 120% 95% at 50% 40%, #12302f 0%, #0b2122 55%, #061416 100%);
 }

@@ -9,12 +9,12 @@
  * separately in src/styles/theme.css.)
  */
 export const palette = {
-  desk: "#081a1b", // dark teal at the top of the "room" (matches the home page)
-  deskLight: "rgba(190, 235, 200, 0.09)", // green-tinted light from above
-  deskMid: "#040d0e", // deep teal partway down
-  deskBlue: "#061224", // sinking into deep blue
-  deskDeep: "#040a16", // bottom of the room
-  deskDark: "rgba(0, 0, 0, 0.45)", // corners falling into shadow
+  desk: "#12302f", // dark teal room around the map sheet
+  deskMid: "#0b2122", // a little deeper away from the centre
+  deskDeep: "#061416", // far edges
+  deskLight: "rgba(190, 235, 200, 0.055)", // centre of a skylight pool: faint, green-tinted
+  deskLightSoft: "rgba(190, 235, 200, 0.025)", // its soft edge
+  deskDark: "rgba(0, 0, 0, 0.4)", // corners falling into shadow
   paper: "#f7f1e3", // the map sheet itself
   sheetBorder: "#1a302c",
 
