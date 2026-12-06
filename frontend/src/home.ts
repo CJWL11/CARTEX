@@ -12,7 +12,7 @@ import "./styles/home.css";
 import { api, API_ENABLED, type MapSummary } from "./api/client";
 import { Camera } from "./editor/camera";
 import { renderMap } from "./editor/render";
-import { createSampleDoc } from "./editor/sample";
+import { createHeroDoc } from "./editor/heroMap";
 import { parseDoc } from "./editor/validate";
 import { ICONS } from "./ui/icons";
 import type { ToolId } from "./editor/tools";
@@ -81,7 +81,7 @@ function mountHeroMap(): void {
   const canvas = byId<HTMLCanvasElement>("hero-map");
   const g = canvas.getContext("2d");
   if (!g) return;
-  const doc = createSampleDoc();
+  const doc = createHeroDoc();
   const view = { showGrid: true, showContours: true, showLabels: true, snapPoints: false, snapGrid: false };
 
   const draw = () => {
