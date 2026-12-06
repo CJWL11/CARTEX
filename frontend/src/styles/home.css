@@ -25,7 +25,7 @@
   backdrop-filter: blur(14px);
   background:
     linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 0%)),
-    rgb(15 45 43 / 82%);
+    rgb(15 34 25 / 82%);
 }
 .site-nav {
   display: flex;
@@ -228,6 +228,68 @@ main {
   border-radius: 6px;
 }
 
+/* ---------- Window light ----------
+   Warm daylight through tall windows at the upper left: a soft diagonal
+   beam (::before, with two faint mullion shadows) landing in a pool of light
+   (::after) on the hero, the feature grid and the feedback forms. Static,
+   behind content, never clickable. */
+.hero,
+#features,
+#feedback {
+  position: relative;
+  isolation: isolate;
+}
+.hero::before,
+.hero::after,
+#features::before,
+#features::after,
+#feedback::before,
+#feedback::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero::before,
+#features::before,
+#feedback::before {
+  --beam: rgb(255 236 200 / 5%);
+  --bar: rgb(0 0 0 / 22%);
+  background:
+    /* mullions: two darker bars inside the beam */
+    linear-gradient(112deg, transparent var(--m1), var(--bar) calc(var(--m1) + 0.4%) calc(var(--m1) + 1.4%), transparent calc(var(--m1) + 1.8%)),
+    linear-gradient(112deg, transparent var(--m2), var(--bar) calc(var(--m2) + 0.4%) calc(var(--m2) + 1.4%), transparent calc(var(--m2) + 1.8%)),
+    /* the beam, soft on both edges */
+    linear-gradient(112deg, transparent var(--b0), var(--beam) var(--b1), var(--beam) var(--b2), transparent var(--b3));
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18%, #000 60%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 18%, #000 60%, transparent 100%);
+}
+.hero::before {
+  --beam: rgb(255 236 200 / 7%);
+}
+.hero::after,
+#features::after,
+#feedback::after {
+  background: radial-gradient(ellipse 34% 40% at var(--pool-x) var(--pool-y), rgb(255 232 190 / 8%), transparent 70%);
+}
+.hero {
+  --b0: 6%; --b1: 20%; --b2: 44%; --b3: 62%; --m1: 28%; --m2: 36%;
+  --pool-x: 66%; --pool-y: 60%;
+}
+#features {
+  --b0: 24%; --b1: 38%; --b2: 58%; --b3: 78%; --m1: 45%; --m2: 52%;
+  --pool-x: 60%; --pool-y: 62%;
+}
+#feedback {
+  --b0: 0%; --b1: 12%; --b2: 34%; --b3: 55%; --m1: 20%; --m2: 27%;
+  --pool-x: 38%; --pool-y: 58%;
+}
+
 /* ---------- Cards ---------- */
 .card {
   padding: 26px;
@@ -376,7 +438,7 @@ main {
   padding: 6px 10px;
   font-size: 12px;
   color: var(--cream-50);
-  background: rgb(6 22 21 / 70%);
+  background: rgb(5 13 9 / 70%);
   opacity: 0;
   transition: opacity 0.2s, transform 0.4s var(--ease-spring);
 }

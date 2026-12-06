@@ -295,14 +295,14 @@ docker compose cp api:/data/backup.db ./cartex-$(date +%F).db
 
 ## 7. Design
 
-A dimly lit room: a deep teal backdrop with light from above and corners falling into shadow.
+A dimly lit room: a deep forest-green backdrop with light from above, window light falling across the home page, and corners falling into shadow.
 Panels float on it as rounded, softly lit surfaces. Text is cream and the "pop" is vermillion.
 Buttons press in and spring back, with a quiet click.
 
 | Token | Hex | Use |
 |---|---|---|
-| `--teal-950` / `--teal-900` | `#061615` / `#0B2422` | room shadows, backdrop |
-| `--teal-850` / `--teal-800` | `#0F2D2B` / `#133735` | panels, cards |
+| `--teal-950` / `--teal-900` (forest greens, name kept) | `#050D09` / `#0A1811` | room shadows, backdrop |
+| `--teal-850` / `--teal-800` | `#0F2219` / `#15301F` | panels, cards |
 | `--cream-50` / `--cream-100` | `#FBF6EA` / `#F3EAD6` | headings / body text |
 | `--cream-400` | `#A8A08A` | muted text |
 | `--verm-500` | `#E34F2C` | primary buttons, active tool, highlights |
@@ -312,7 +312,7 @@ Buttons press in and spring back, with a quiet click.
 font stack (`--font-display`), so a licensed copy of Folio takes over automatically once it is installed. Body text uses `--font-body`.
 Font loading is set up in `frontend/src/styles/fonts.css`.
 
-**Logo:** two contour lines with a vermillion point on a teal tile. The X in the CARTEX wordmark is vermillion.
+**Logo:** two contour lines with a vermillion point on a forest-green tile. The X in the CARTEX wordmark is vermillion.
 **Home page:** privacy notes are a slim bar at the bottom of the page.
 
 UI colours: `frontend/src/styles/theme.css`. Map colours: `frontend/src/editor/palette.ts`.

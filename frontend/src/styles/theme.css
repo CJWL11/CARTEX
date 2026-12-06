@@ -2,7 +2,7 @@
    CARTEX theme (shared by every page)
 
    Palette
-     Deep teal / dark green  : the backdrop: a dimly lit room
+     Deep forest green       : the backdrop: a dimly lit room
      Cream                   : text and accents
      Vermillion              : the pop (primary actions, highlights)
 
@@ -14,14 +14,15 @@
    both self-hosted. See fonts.css, which sets the tokens and loads after this file. */
 
 :root {
-  /* Teal: from the darkest corner of the room to raised surfaces */
-  --teal-950: #061615;
-  --teal-900: #0b2422;
-  --teal-850: #0f2d2b;
-  --teal-800: #133735;
-  --teal-700: #1b4744;
-  --teal-600: #255a56;
-  --teal-500: #33716b;
+  /* Deep forest green (token names kept as --teal-* so nothing breaks):
+     from the darkest corner of the room to raised surfaces */
+  --teal-950: #050d09;
+  --teal-900: #0a1811;
+  --teal-850: #0f2219;
+  --teal-800: #15301f;
+  --teal-700: #1d4029;
+  --teal-600: #2a5538;
+  --teal-500: #3a6d49;
 
   /* Cream: text & accents */
   --cream-50: #fbf6ea;
@@ -29,7 +30,7 @@
   --cream-200: #e6dbc2;
   --cream-300: #cbbfa5;
   --cream-400: #a8a08a;
-  --cream-500: #8a9188; /* muted text on teal */
+  --cream-500: #8a9188; /* muted text on green */
 
   /* Vermillion: the pop */
   --verm-400: #f26a43;
@@ -47,9 +48,17 @@
   --radius-lg: 22px;
   --radius-pill: 999px;
 
-  /* Depth: a faint top highlight (light from above) + a long soft shadow */
-  --shadow-1: inset 0 1px 0 rgb(255 255 255 / 4%), 0 8px 20px -10px rgb(0 0 0 / 55%);
-  --shadow-2: inset 0 1px 0 rgb(255 255 255 / 5%), 0 30px 60px -24px rgb(0 0 0 / 75%), 0 6px 16px -6px rgb(0 0 0 / 40%);
+  /* Depth: a faint top highlight (light from above), a tight contact shadow
+     and a long soft shadow, so surfaces read as objects standing in the room */
+  --shadow-1:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 1px 2px rgb(0 0 0 / 55%),
+    0 12px 24px -10px rgb(0 0 0 / 65%);
+  --shadow-2:
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 1px 3px rgb(0 0 0 / 60%),
+    0 8px 16px -6px rgb(0 0 0 / 50%),
+    0 38px 70px -26px rgb(0 0 0 / 85%);
 
   --font: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; /* overridden in fonts.css */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -65,27 +74,36 @@ html {
 }
 
 /* ---------- The room ----------
-   A warm light overhead, the floor of the room in teal, and the corners
-   falling away into near-black. */
+   A warm light overhead, a lighter "wall" fading into a darker "floor" in
+   forest green, and the corners falling away into near-black. The layers are
+   fixed pseudo-elements (cheap, composited), not background-attachment. */
 body {
   margin: 0;
   min-height: 100%;
   font: 400 14px/1.55 var(--font);
   color: var(--cream-100);
   background-color: var(--teal-900);
-  background-image:
-    radial-gradient(ellipse 70% 45% at 50% -8%, rgb(255 236 200 / 9%), transparent 70%),
-    radial-gradient(ellipse 120% 95% at 50% 35%, var(--teal-800) 0%, var(--teal-900) 50%, var(--teal-950) 100%);
-  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
+body::before {
+  /* wall to floor + overhead light */
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgb(255 236 200 / 8%), transparent 70%),
+    linear-gradient(180deg, rgb(0 0 0 / 0%) 0%, rgb(0 0 0 / 0%) 45%, rgb(0 0 0 / 38%) 100%),
+    radial-gradient(ellipse 120% 95% at 50% 30%, var(--teal-800) 0%, var(--teal-900) 50%, var(--teal-950) 100%);
+}
 body::after {
-  /* vignette: the edges of the "room" sink into shadow */
+  /* vignette: the edges and corners of the "room" sink into shadow */
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 220px 40px rgb(0 0 0 / 50%);
+  background: radial-gradient(ellipse 85% 80% at 50% 45%, transparent 45%, rgb(0 0 0 / 38%) 80%, rgb(0 0 0 / 68%) 100%);
   z-index: 50;
 }
 
@@ -408,7 +426,7 @@ p {
   overflow: visible;
 }
 .dialog::backdrop {
-  background: rgb(3 12 11 / 68%);
+  background: rgb(2 8 5 / 72%);
   backdrop-filter: blur(6px);
 }
 .dialog-body {
@@ -695,7 +713,7 @@ body.app-editor {
   gap: 6px;
 }
 .zoom-controls .btn-icon {
-  background: rgb(15 45 43 / 85%);
+  background: rgb(15 34 25 / 85%);
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-1);
 }
@@ -711,7 +729,7 @@ body.app-editor {
   padding: 0 14px;
   font-size: 12px;
   color: var(--cream-300);
-  background: rgb(6 22 21 / 72%);
+  background: rgb(5 13 9 / 72%);
   backdrop-filter: blur(10px);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
