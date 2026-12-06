@@ -10,7 +10,7 @@
    Map colours live separately in src/editor/palette.ts.
 
    ================================================================== */
-/* Fonts: Archivo (titles, --font-display) and DM Mono (body, --font-body),
+/* Fonts: Archivo (titles, --font-display) and Inter (body, --font-body),
    both self-hosted. See fonts.css, which sets the tokens and loads after this file. */
 
 :root {
@@ -60,7 +60,7 @@
     0 8px 16px -6px rgb(0 0 0 / 50%),
     0 38px 70px -26px rgb(0 0 0 / 85%);
 
-  --font: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; /* overridden in fonts.css */
+  --font: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; /* overridden in fonts.css */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 

@@ -6,8 +6,8 @@
  * takes over automatically if it is installed or added later.
  * Licence: fonts/ARCHIVO-OFL-LICENSE.txt.
  *
- * Body and UI text: DM Mono, a free (SIL OFL 1.1) monospace.
- * Licence: fonts/DM-MONO-OFL-LICENSE.txt.
+ * Body and UI text (labels, buttons, panels, paragraphs): Inter, a free
+ * (SIL OFL 1.1) sans-serif. Licence: fonts/INTER-OFL-LICENSE.txt.
  *
  * Both are self-hosted so the strict Content-Security-Policy
  * (font-src 'self') stays intact and no requests go to third parties.
@@ -40,25 +40,34 @@
   src: url("./fonts/archivo-latin-700.woff2") format("woff2");
 }
 
+
+
 @font-face {
-  font-family: "DM Mono";
+  font-family: "Inter";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("./fonts/dm-mono-latin-400.woff2") format("woff2");
+  src: url("./fonts/inter-latin-400.woff2") format("woff2");
 }
 
-/* DM Mono has no bold: the Medium cut also serves 600/700 (no faux bold). */
 @font-face {
-  font-family: "DM Mono";
+  font-family: "Inter";
   font-style: normal;
-  font-weight: 500 700;
+  font-weight: 500;
   font-display: swap;
-  src: url("./fonts/dm-mono-latin-500.woff2") format("woff2");
+  src: url("./fonts/inter-latin-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/inter-latin-700.woff2") format("woff2");
 }
 
 :root {
   --font-display: "Folio", "Archivo", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
-  --font-body: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-body: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   --font: var(--font-body);
 }
