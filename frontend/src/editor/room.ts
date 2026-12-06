@@ -1,11 +1,11 @@
 /**
  * room.ts: the "room" behind the map sheet in the editor.
  *
- * You're standing in a dark teal room that runs off to the left. The wall
- * fills the upper part of the view and the floor meets it along a line that
- * rises toward the left (further away). Skylights out of view above throw
- * two soft, slanted patches of light onto the wall, with a faint glint of
- * each on the floor. Everything is kept dim so it never competes with the map.
+ * Same design as the home page, in the same dark teal / cream / vermillion
+ * palette (no blue): dark teal lit from above with a faint green-tinted
+ * glow, a slanted beam of window light crossed by two window bars, and a
+ * soft pool of light where it lands. Everything is kept dim so it never
+ * competes with the map. (theme.css adds the vignette over the whole page.)
  *
  * The picture only depends on the view size, so it is painted once into an
  * offscreen canvas and reused every frame until the editor is resized.
@@ -14,38 +14,32 @@ import { palette as c } from "./palette";
 
 let cache: { w: number; h: number; dpr: number; canvas: HTMLCanvasElement } | null = null;
 
-type Pt = readonly [number, number];
+type Stops = readonly (readonly [number, string])[];
 
-/** Light patches on the wall, as fractions of the view: bottom-left, bottom-right, top-right, top-left. */
-const WALL_LIGHT: readonly (readonly Pt[])[] = [
-  [[0.185, 0.43], [0.3, 0.42], [0.335, 0.14], [0.225, 0.15]],
-  [[0.42, 0.47], [0.535, 0.46], [0.565, 0.19], [0.465, 0.2]],
-];
-
-/** Faint glints of the same light on the floor, as fractions of the view. */
-const FLOOR_GLINT: readonly (readonly Pt[])[] = [
-  [[0.1, 0.62], [0.2, 0.6], [0.24, 0.53], [0.16, 0.54]],
-  [[0.33, 0.76], [0.45, 0.74], [0.47, 0.64], [0.38, 0.65]],
-];
-
-/** Where the floor meets the wall, at a given x fraction (rises to the left). */
-const floorY = (fx: number): number => 0.43 + 0.42 * fx + 0.04 * Math.sin(fx * Math.PI);
-
-function poly(g: CanvasRenderingContext2D, pts: readonly Pt[], w: number, h: number): void {
-  g.beginPath();
-  pts.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h)));
-  g.closePath();
-}
-
-/** Fill a shape with soft, blurred edges (falls back to plain edges without canvas filters). */
-function softFill(g: CanvasRenderingContext2D, pts: readonly Pt[], w: number, h: number, color: string, blur: number): void {
+/** Fill the view with a CSS-style "ellipse rx ry at cx cy" radial gradient. */
+function ellipse(g: CanvasRenderingContext2D, w: number, h: number, cx: number, cy: number, rx: number, ry: number, stops: Stops): void {
   g.save();
-  g.filter = `blur(${blur}px)`;
-  g.fillStyle = color;
-  poly(g, pts, w, h);
-  g.fill();
+  g.translate(cx, cy);
+  g.scale(rx, ry);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  for (const [at, col] of stops) gr.addColorStop(at, col);
+  g.fillStyle = gr;
+  g.fillRect(-cx / rx, -cy / ry, w / rx, h / ry);
   g.restore();
 }
+
+/** A CSS-style linear-gradient(<deg>, ...) across the whole view. */
+function cssLinear(g: CanvasRenderingContext2D, w: number, h: number, deg: number, stops: Stops): CanvasGradient {
+  const a = (deg * Math.PI) / 180;
+  const dx = Math.sin(a);
+  const dy = -Math.cos(a);
+  const half = (Math.abs(w * dx) + Math.abs(h * dy)) / 2;
+  const gr = g.createLinearGradient(w / 2 - dx * half, h / 2 - dy * half, w / 2 + dx * half, h / 2 + dy * half);
+  for (const [at, col] of stops) gr.addColorStop(Math.min(1, Math.max(0, at)), col);
+  return gr;
+}
+
+const CLEAR = "rgba(0, 0, 0, 0)";
 
 function paint(w: number, h: number, dpr: number): HTMLCanvasElement {
   const cv = document.createElement("canvas");
@@ -53,55 +47,49 @@ function paint(w: number, h: number, dpr: number): HTMLCanvasElement {
   cv.height = Math.max(1, Math.round(h * dpr));
   const g = cv.getContext("2d")!;
   g.scale(dpr, dpr);
-  const r = Math.max(w, h);
 
-  // Wall: dark teal, a touch lighter up top where the skylights are.
-  const wall = g.createLinearGradient(0, 0, 0, h);
-  wall.addColorStop(0, c.deskWallTop);
-  wall.addColorStop(1, c.deskWall);
-  g.fillStyle = wall;
+  // The room: dark teal, lightest up high, corners falling away.
+  g.fillStyle = c.roomEdge;
+  g.fillRect(0, 0, w, h);
+  ellipse(g, w, h, w * 0.5, h * 0.3, w * 1.2, h * 0.95, [[0, c.roomTop], [0.5, c.roomMid], [1, c.roomEdge]]);
+
+  // The floor sinks into shadow toward the bottom.
+  const down = g.createLinearGradient(0, 0, 0, h);
+  down.addColorStop(0, CLEAR);
+  down.addColorStop(0.45, CLEAR);
+  down.addColorStop(1, c.roomShade);
+  g.fillStyle = down;
   g.fillRect(0, 0, w, h);
 
-  // Light reflected on the wall: a wide soft glow, then a crisper core.
-  const blur = Math.max(8, r * 0.02);
-  for (const pts of WALL_LIGHT) {
-    softFill(g, pts, w, h, c.deskLightSoft, blur * 3);
-    softFill(g, pts, w, h, c.deskLight, blur);
+  // Faint green-tinted light falling from above.
+  ellipse(g, w, h, w * 0.5, -0.08 * h, w * 0.7, h * 0.45, [[0, c.roomLight], [0.7, CLEAR]]);
+
+  // A slanted beam of window light with two window bars, faded out at the
+  // top and bottom (painted on its own layer, then masked).
+  const beam = document.createElement("canvas");
+  beam.width = cv.width;
+  beam.height = cv.height;
+  const b = beam.getContext("2d")!;
+  b.scale(dpr, dpr);
+  const B0 = 0.06, B1 = 0.2, B2 = 0.44, B3 = 0.62, M1 = 0.28, M2 = 0.36;
+  b.fillStyle = cssLinear(b, w, h, 112, [[B0, CLEAR], [B1, c.roomBeam], [B2, c.roomBeam], [B3, CLEAR]]);
+  b.fillRect(0, 0, w, h);
+  for (const m of [M1, M2]) {
+    b.fillStyle = cssLinear(b, w, h, 112, [[m, CLEAR], [m + 0.004, c.roomBar], [m + 0.014, c.roomBar], [m + 0.018, CLEAR]]);
+    b.fillRect(0, 0, w, h);
   }
+  b.globalCompositeOperation = "destination-in";
+  const fade = b.createLinearGradient(0, 0, 0, h);
+  fade.addColorStop(0, CLEAR);
+  fade.addColorStop(0.18, "#000");
+  fade.addColorStop(0.6, "#000");
+  fade.addColorStop(1, CLEAR);
+  b.fillStyle = fade;
+  b.fillRect(0, 0, w, h);
+  g.drawImage(beam, 0, 0, w, h);
 
-  // Floor: darker, meeting the wall along a gently curving line.
-  g.beginPath();
-  g.moveTo(0, floorY(0) * h);
-  for (let i = 1; i <= 24; i++) g.lineTo((i / 24) * w, floorY(i / 24) * h);
-  g.lineTo(w, h);
-  g.lineTo(0, h);
-  g.closePath();
-  const floor = g.createLinearGradient(0, floorY(0) * h, 0, h);
-  floor.addColorStop(0, c.deskFloorFar);
-  floor.addColorStop(1, c.deskFloor);
-  g.fillStyle = floor;
-  g.fill();
-
-  // A faint highlight where the floor meets the wall, softened.
-  g.save();
-  g.filter = "blur(1.5px)";
-  g.strokeStyle = c.deskSkirting;
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.moveTo(0, floorY(0) * h);
-  for (let i = 1; i <= 24; i++) g.lineTo((i / 24) * w, floorY(i / 24) * h);
-  g.stroke();
-  g.restore();
-
-  // The skylight's glint on the floor.
-  for (const pts of FLOOR_GLINT) softFill(g, pts, w, h, c.deskLightSoft, blur * 2);
-
-  // Corners fall away into shadow.
-  const vignette = g.createRadialGradient(w * 0.45, h * 0.45, Math.min(w, h) * 0.3, w * 0.45, h * 0.45, r * 0.8);
-  vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
-  vignette.addColorStop(1, c.deskDark);
-  g.fillStyle = vignette;
-  g.fillRect(0, 0, w, h);
+  // The pool of light where the beam lands.
+  ellipse(g, w, h, w * 0.66, h * 0.6, w * 0.34, h * 0.4, [[0, c.roomPool], [0.7, CLEAR]]);
   return cv;
 }
 

@@ -9,15 +9,15 @@
  * separately in src/styles/theme.css.)
  */
 export const palette = {
-  // The editor "room" (see room.ts): dark teal wall and floor, faint skylight reflections.
-  deskWallTop: "#143532", // wall, up near the skylights
-  deskWall: "#0e2726", // wall, lower down
-  deskFloorFar: "#0a1e1f", // floor where it meets the wall
-  deskFloor: "#061517", // floor close to you
-  deskSkirting: "rgba(190, 235, 200, 0.05)", // faint line where floor meets wall
-  deskLight: "rgba(190, 235, 200, 0.06)", // core of the light reflected on the wall
-  deskLightSoft: "rgba(190, 235, 200, 0.03)", // its soft glow, and glints on the floor
-  deskDark: "rgba(0, 0, 0, 0.4)", // corners falling into shadow
+  // The editor "room" (see room.ts): the home page design in the same dark teal palette.
+  roomTop: "#12302f", // teal, up where the light is
+  roomMid: "#081a1b", // dark teal
+  roomEdge: "#040d0e", // corners falling into shadow
+  roomShade: "rgba(0, 0, 0, 0.38)", // the floor sinking into shadow
+  roomLight: "rgba(190, 235, 200, 0.09)", // faint green-tinted light from above
+  roomBeam: "rgba(190, 235, 200, 0.07)", // slanted beam of window light
+  roomBar: "rgba(0, 0, 0, 0.22)", // window bars across the beam
+  roomPool: "rgba(190, 235, 200, 0.08)", // pool of light where the beam lands
   paper: "#f7f1e3", // the map sheet itself
   sheetBorder: "#1a302c",
 

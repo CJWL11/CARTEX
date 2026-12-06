@@ -1115,13 +1115,47 @@ body.app-editor {
   }
 }
 
-/* ---------- Editor room ----------
-   Matches the canvas room (src/editor/room.ts): a dark teal wall with faint
-   skylight reflections, meeting a darker floor that rises toward the left. */
+/* ---------- Editor room (builder only) ----------
+   The home page design in the same dark teal palette: light from above, a
+   slanted window beam with two bars, and a pool of light where it lands.
+   Matches the canvas room in src/editor/room.ts. */
 body.app-editor::before {
+  --beam: rgb(190 235 200 / 7%);
+  --bar: rgb(0 0 0 / 22%);
   background:
-    radial-gradient(ellipse 9% 16% at 26% 28%, rgb(190 235 200 / 5%), transparent 100%),
-    radial-gradient(ellipse 9% 16% at 49% 33%, rgb(190 235 200 / 5%), transparent 100%),
-    linear-gradient(167deg, transparent 0 62%, rgb(190 235 200 / 4%) 62.2%, #0a1e1f 62.6%, #061517 100%),
-    linear-gradient(180deg, #143532 0%, #0e2726 100%);
+    radial-gradient(ellipse 34% 40% at 66% 60%, rgb(190 235 200 / 8%), transparent 70%),
+    linear-gradient(112deg, transparent 28%, var(--bar) 28.4% 29.4%, transparent 29.8%),
+    linear-gradient(112deg, transparent 36%, var(--bar) 36.4% 37.4%, transparent 37.8%),
+    linear-gradient(112deg, transparent 6%, var(--beam) 20%, var(--beam) 44%, transparent 62%),
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgb(190 235 200 / 9%), transparent 70%),
+    linear-gradient(180deg, rgb(0 0 0 / 0%) 0%, rgb(0 0 0 / 0%) 45%, rgb(0 0 0 / 38%) 100%),
+    radial-gradient(ellipse 120% 95% at 50% 30%, var(--teal-800) 0%, var(--teal-900) 50%, var(--teal-950) 100%);
+}
+
+/* ---------- Builder panels (builder only) ----------
+   The tool rail and the properties panel: square corners, a vermillion rim. */
+body.app-editor .toolrail,
+body.app-editor .panel {
+  border-radius: 0;
+  border: 1px solid var(--verm-500);
+}
+body.app-editor .tool-btn {
+  border-radius: 0;
+}
+
+/* Vermillion highlights for headings and anything selected */
+body.app-editor .panel-title {
+  color: var(--verm-400);
+  border-bottom-color: rgb(227 79 44 / 35%);
+}
+body.app-editor .tool-btn.active,
+body.app-editor .tool-btn.active .tool-key {
+  color: var(--verm-400);
+}
+body.app-editor .tool-btn.active .tool-key {
+  opacity: 0.9;
+}
+body.app-editor .road-option:has(input:checked),
+body.app-editor .toggle:has(input:checked) {
+  color: var(--verm-400);
 }
