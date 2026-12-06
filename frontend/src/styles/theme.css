@@ -2,11 +2,9 @@
    CARTEX theme (shared by every page)
 
    Palette
-     Deep forest green-teal  : the backdrop: a dimly lit room
+     Deep muted blue-green   : the backdrop: a dimly lit room
      Cream                   : text and accents
-     Vermillion              : the pop (primary actions, highlights, focus, active states)
-     Glass                   : floating surfaces are translucent teal with a blur,
-                               a hairline light border and a bright top edge
+     Vermillion              : the pop (primary actions, highlights)
 
    Every colour is a CSS variable defined ONCE below.
    Map colours live separately in src/editor/palette.ts.
@@ -16,19 +14,15 @@
    both self-hosted. See fonts.css, which sets the tokens and loads after this file. */
 
 :root {
-  /* Dark green-teal (token names --teal-*): from the darkest corner of the room
-     to raised surfaces. Clearly green, but still dark and calm. */
-  --teal-950: #03100c;
-  --teal-900: #08201a;
-  --teal-850: #0c2a21;
-  --teal-800: #0f3328;
-  --teal-700: #174638;
-  --teal-600: #225c4b;
-  --teal-500: #34785f;
-  /* Glass fills: the teal at partial opacity (see .glass and friends) */
-  --glass-bg: rgb(12 42 33 / 62%);
-  --glass-bg-solid: rgb(10 36 28 / 94%);
-  --glass-border: rgb(255 255 255 / 10%);
+  /* Dark teal (token names --teal-*): from the darkest corner of the room to
+     raised surfaces. Green only appears where light falls. */
+  --teal-950: #040d0e;
+  --teal-900: #081a1b;
+  --teal-850: #0d2526;
+  --teal-800: #12302f;
+  --teal-700: #1a403e;
+  --teal-600: #255553;
+  --teal-500: #356b68;
 
   /* Cream: text & accents */
   --cream-50: #fbf6ea;
@@ -46,26 +40,25 @@
   --ok: #9ccf8f;
   --error: #ff9274;
 
-  --line: rgb(243 234 214 / 12%);
-  --line-strong: rgb(243 234 214 / 24%);
+  --line: rgb(243 234 214 / 9%);
+  --line-strong: rgb(243 234 214 / 18%);
 
-  /* Squarer corners: small radii, pill only for small chips/toggles */
-  --radius-sm: 3px;
-  --radius: 5px;
-  --radius-lg: 8px;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 22px;
   --radius-pill: 999px;
 
-  /* Depth: a bright top highlight (light from above), a tight contact shadow
+  /* Depth: a faint top highlight (light from above), a tight contact shadow
      and a long soft shadow, so surfaces read as objects standing in the room */
   --shadow-1:
-    inset 0 1px 0 rgb(255 255 255 / 12%),
-    0 1px 2px rgb(0 0 0 / 65%),
-    0 12px 24px -10px rgb(0 0 0 / 75%);
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 1px 2px rgb(0 0 0 / 55%),
+    0 12px 24px -10px rgb(0 0 0 / 65%);
   --shadow-2:
-    inset 0 1px 0 rgb(255 255 255 / 14%),
-    0 1px 3px rgb(0 0 0 / 70%),
-    0 8px 16px -6px rgb(0 0 0 / 60%),
-    0 38px 70px -26px rgb(0 0 0 / 90%);
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 1px 3px rgb(0 0 0 / 60%),
+    0 8px 16px -6px rgb(0 0 0 / 50%),
+    0 38px 70px -26px rgb(0 0 0 / 85%);
 
   --font: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; /* overridden in fonts.css */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -82,7 +75,7 @@ html {
 
 /* ---------- The room ----------
    A faintly green light overhead, a lighter "wall" fading into a darker "floor" in
-   dark green-teal, and the corners falling away into near-black. The layers are
+   dark teal, and the corners falling away into near-black. The layers are
    fixed pseudo-elements (cheap, composited), not background-attachment. */
 body {
   margin: 0;
@@ -125,13 +118,6 @@ h3 {
 }
 a {
   color: var(--cream-50);
-  text-decoration-color: var(--verm-500);
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-}
-a:hover {
-  text-decoration-color: var(--verm-400);
-  text-decoration-thickness: 2px;
 }
 p {
   margin: 0;
@@ -178,23 +164,14 @@ p {
   color: var(--cream-50);
 }
 
-/* ---------- Surfaces (glass: translucent teal, blurred, lit from above) ---------- */
+/* ---------- Surfaces (rounded, lit from above) ---------- */
 .surface {
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 0%) 55%),
-    var(--glass-bg);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid var(--glass-border);
+    linear-gradient(180deg, rgb(255 255 255 / 3.5%), rgb(255 255 255 / 0%) 55%),
+    var(--teal-850);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-2);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .surface {
-    background:
-      linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 0%) 55%),
-      var(--glass-bg-solid);
-  }
 }
 
 /* ---------- Buttons: press in, spring back out ---------- */
@@ -208,7 +185,7 @@ p {
   color: var(--cream-100);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
@@ -244,9 +221,8 @@ p {
   background: var(--verm-500);
   color: var(--cream-50);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 28%),
-    0 0 0 1px rgb(193 59 27 / 80%),
-    0 10px 26px -8px rgb(227 79 44 / 80%);
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 10px 24px -10px rgb(227 79 44 / 70%);
 }
 .btn-primary:hover:not(:disabled) {
   background: var(--verm-400);
@@ -270,7 +246,7 @@ p {
   height: 38px;
   padding: 0;
   font-size: 18px;
-  border-radius: var(--radius);
+  border-radius: 12px;
   background: var(--teal-800);
   border-color: var(--line);
 }
@@ -327,10 +303,10 @@ p {
   width: 100%;
   padding: 10px 12px;
   color: var(--cream-50);
-  background: rgb(0 0 0 / 28%);
+  background: rgb(0 0 0 / 22%);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  box-shadow: inset 0 2px 4px rgb(0 0 0 / 30%); /* inset: the field sits "into" the surface */
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 25%); /* inset: the field sits "into" the surface */
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .field textarea {
@@ -346,7 +322,7 @@ p {
 .field textarea:focus {
   outline: none;
   border-color: var(--verm-400);
-  box-shadow: inset 0 2px 4px rgb(0 0 0 / 30%), 0 0 0 3px rgb(227 79 44 / 30%);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 25%), 0 0 0 3px rgb(227 79 44 / 22%);
 }
 .field select option {
   background: var(--teal-850);
@@ -433,10 +409,7 @@ p {
 .segment.active {
   background: var(--teal-600);
   color: var(--cream-50);
-  box-shadow:
-    inset 0 -2px 0 var(--verm-500),
-    inset 0 1px 0 rgb(255 255 255 / 14%),
-    0 4px 10px -4px rgb(0 0 0 / 60%);
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 60%);
 }
 
 /* ---------- Dialogs ---------- */
@@ -450,13 +423,11 @@ p {
   overflow: visible;
 }
 .dialog::backdrop {
-  background: rgb(2 10 7 / 68%);
-  -webkit-backdrop-filter: blur(8px) saturate(120%);
-  backdrop-filter: blur(8px) saturate(120%);
+  background: rgb(2 7 8 / 72%);
+  backdrop-filter: blur(6px);
 }
 .dialog-body {
   position: relative;
-  border-top: 2px solid var(--verm-500); /* vermillion accent edge */
   padding: 30px 28px 24px;
   animation: pop-in 0.45s var(--ease-spring);
 }
@@ -504,9 +475,9 @@ p {
   padding: 4px 12px 4px 4px;
   font: 500 13px var(--font);
   color: var(--cream-100);
-  background: rgb(243 234 214 / 6%);
+  background: rgb(243 234 214 / 5%);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   transition: transform 0.4s var(--ease-spring), background-color 0.2s;
 }
@@ -541,9 +512,6 @@ p {
   min-width: 230px;
   padding: 8px;
   border-radius: var(--radius);
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 0%) 55%),
-    var(--glass-bg-solid); /* menus sit over content: keep them nearly opaque */
   animation: pop-in 0.35s var(--ease-spring);
 }
 .account-menu[hidden] {
@@ -571,8 +539,7 @@ p {
   transition: transform 0.35s var(--ease-spring), background-color 0.15s;
 }
 .menu-item:hover {
-  background: rgb(243 234 214 / 8%);
-  box-shadow: inset 2px 0 0 var(--verm-500);
+  background: rgb(243 234 214 / 7%);
 }
 .menu-item:active {
   transform: scale(0.97);
@@ -607,7 +574,7 @@ p {
 
 /* ==================================================================
    EDITOR PAGE (editor.html)
-   Floating, squarer glass panels with gaps that show the dark room behind.
+   Floating, rounded panels with gaps that show the dark room behind.
    ================================================================== */
 body.app-editor {
   height: 100%;
@@ -625,9 +592,6 @@ body.app-editor {
   align-items: center;
   gap: 14px;
   padding: 0 10px 0 14px;
-  border-radius: var(--radius); /* top bar: squarer than the big panels */
-  /* thin vermillion accent line along the bottom edge, over the glass shadow */
-  box-shadow: inset 0 -2px 0 rgb(227 79 44 / 75%), var(--shadow-2);
 }
 .doc-title {
   flex: 1;
@@ -736,7 +700,7 @@ body.app-editor {
   color: var(--cream-400);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: 14px;
   cursor: pointer;
   transition:
     transform 0.3s var(--ease-spring),
@@ -754,13 +718,9 @@ body.app-editor {
   transition-duration: 0.08s;
 }
 .tool-btn.active {
-  background: rgb(227 79 44 / 22%);
-  border-color: rgb(227 79 44 / 55%);
+  background: rgb(227 79 44 / 20%);
+  border-color: rgb(227 79 44 / 45%);
   color: var(--cream-50);
-  /* vermillion bar on the left plus a soft glow */
-  box-shadow:
-    inset 3px 0 0 var(--verm-500),
-    0 0 16px -4px rgb(227 79 44 / 55%);
 }
 .tool-key {
   position: absolute;
@@ -799,16 +759,9 @@ body.app-editor {
   gap: 6px;
 }
 .zoom-controls .btn-icon {
-  background: rgb(12 42 33 / 70%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
-  border-color: var(--glass-border);
+  background: rgb(13 37 38 / 85%);
+  backdrop-filter: blur(8px);
   box-shadow: var(--shadow-1);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .zoom-controls .btn-icon {
-    background: var(--glass-bg-solid);
-  }
 }
 .statusbar {
   position: absolute;
@@ -821,18 +774,11 @@ body.app-editor {
   padding: 0 4px 0 12px;
   font-size: 11px;
   color: var(--cream-400);
-  background: rgb(3 16 12 / 62%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm); /* a squarer chip rather than a pill */
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 4px 10px -4px rgb(0 0 0 / 60%);
+  background: rgb(4 13 14 / 55%);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
   pointer-events: none; /* readouts only; the ? button re-enables it */
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .statusbar {
-    background: rgb(3 16 12 / 92%);
-  }
 }
 .status-pos,
 .status-scale {
@@ -851,7 +797,7 @@ body.app-editor {
   font: 600 12px var(--font);
   color: var(--cream-400);
   background: transparent;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: 50%;
   cursor: pointer;
   transition: color 0.2s, background-color 0.2s, border-color 0.2s;
@@ -859,8 +805,8 @@ body.app-editor {
 .help-btn:hover,
 .help-btn[aria-expanded="true"] {
   color: var(--cream-50);
-  background: rgb(227 79 44 / 18%);
-  border-color: var(--verm-400);
+  background: rgb(243 234 214 / 8%);
+  border-color: var(--cream-400);
 }
 .help-btn:focus-visible {
   outline: 2px solid var(--verm-400);
@@ -877,19 +823,12 @@ body.app-editor {
   padding: 12px 14px 14px;
   font-size: 12px;
   color: var(--cream-200);
-  background: rgb(8 28 22 / 84%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid var(--glass-border);
-  border-top: 2px solid var(--verm-500);
+  background: rgb(10 22 20 / 94%);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
   outline: none;
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .help-popover {
-    background: rgb(8 28 22 / 97%);
-  }
 }
 .help-popover[hidden] {
   display: none;
@@ -935,7 +874,7 @@ body.app-editor {
   background: rgb(243 234 214 / 8%);
   border: 1px solid var(--line-strong);
   border-bottom-width: 2px;
-  border-radius: 2px;
+  border-radius: 5px;
 }
 
 /* Side panel */
@@ -958,10 +897,8 @@ body.app-editor {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--cream-300);
+  color: var(--cream-400);
   border-bottom: 1px solid var(--line);
-  border-left: 3px solid var(--verm-500); /* vermillion marker on panel headers */
-  padding-left: 8px;
 }
 .panel-section > .panel-title:first-child {
   margin-top: 0;
@@ -997,10 +934,6 @@ body.app-editor {
 .road-option:hover {
   background: rgb(243 234 214 / 6%);
 }
-.road-option:has(input:checked) {
-  background: rgb(227 79 44 / 12%); /* selected row */
-  box-shadow: inset 2px 0 0 var(--verm-500);
-}
 .road-option:active {
   transform: scale(0.97);
 }
@@ -1009,7 +942,7 @@ body.app-editor {
 }
 .road-swatch {
   height: 9px;
-  border-radius: 2px;
+  border-radius: 5px;
   border: 1.5px solid #5c4330;
 }
 .road-major {
@@ -1036,7 +969,7 @@ body.app-editor {
 /* Forest / river / tree-line pickers (same rows as the road picker) */
 .pick-swatch {
   height: 14px;
-  border-radius: 2px;
+  border-radius: 4px;
   border: 1.5px solid rgb(0 0 0 / 35%);
   background-color: #d6e3bd;
 }
@@ -1063,7 +996,7 @@ body.app-editor {
 .river-major {
   background: #6fa3c0;
   border: none;
-  border-radius: 2px;
+  border-radius: 5px;
 }
 .river-stream {
   height: 2px;
@@ -1183,12 +1116,12 @@ body.app-editor {
 }
 
 /* ---------- Editor room ----------
-   Matches the canvas room (src/editor/room.ts): a dark green-teal wall with faint
+   Matches the canvas room (src/editor/room.ts): a dark teal wall with faint
    skylight reflections, meeting a darker floor that rises toward the left. */
 body.app-editor::before {
   background:
-    radial-gradient(ellipse 9% 16% at 26% 28%, rgb(190 235 200 / 11%), transparent 100%),
-    radial-gradient(ellipse 9% 16% at 49% 33%, rgb(190 235 200 / 11%), transparent 100%),
-    linear-gradient(167deg, transparent 0 62%, rgb(190 235 200 / 6%) 62.2%, #0a271f 62.6%, #09231c 100%),
-    linear-gradient(180deg, #123a30 0%, #0c2c24 100%);
+    radial-gradient(ellipse 9% 16% at 26% 28%, rgb(190 235 200 / 5%), transparent 100%),
+    radial-gradient(ellipse 9% 16% at 49% 33%, rgb(190 235 200 / 5%), transparent 100%),
+    linear-gradient(167deg, transparent 0 62%, rgb(190 235 200 / 4%) 62.2%, #0a1e1f 62.6%, #061517 100%),
+    linear-gradient(180deg, #143532 0%, #0e2726 100%);
 }
