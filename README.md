@@ -307,9 +307,9 @@ Buttons press in and spring back, with a quiet click.
 | `--cream-400` | `#A8A08A` | muted text |
 | `--verm-500` | `#E34F2C` | primary buttons, active tool, highlights |
 
-**Font: Archivo.** A free grotesque under the SIL Open Font License, self-hosted in
-`frontend/src/styles/fonts/` (licence alongside it). It is a stand-in for Folio: `"Folio"` is first in the
-font stack, so a licensed copy of Folio takes over automatically once it is installed.
+**Fonts: Archivo (titles) and DM Mono (body text).** Archivo is a free grotesque and DM Mono a free monospace, both under the SIL Open Font License, self-hosted in
+`frontend/src/styles/fonts/` (licences alongside). Archivo is a stand-in for Folio: `"Folio"` is first in the
+font stack (`--font-display`), so a licensed copy of Folio takes over automatically once it is installed. Body text uses `--font-body`.
 Font loading is set up in `frontend/src/styles/fonts.css`.
 
 **Logo:** two contour lines with a vermillion point on a teal tile. The X in the CARTEX wordmark is vermillion.

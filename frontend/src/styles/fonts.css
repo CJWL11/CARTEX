@@ -1,13 +1,19 @@
 /*
  * Fonts.
  *
- * Archivo is a free (SIL Open Font License 1.1) grotesque, chosen as a
- * stand-in for Folio. It is self-hosted so the strict Content-Security-Policy
- * (font-src 'self') stays intact and no requests go to third parties.
+ * Titles: Archivo, a free (SIL Open Font License 1.1) grotesque chosen as a
+ * stand-in for Folio. Folio stays first in --font-display, so a licensed copy
+ * takes over automatically if it is installed or added later.
  * Licence: fonts/ARCHIVO-OFL-LICENSE.txt.
  *
- * Folio stays first in the font stack, so a licensed copy takes over
- * automatically if it is installed or added later.
+ * Body and UI text: DM Mono, a free (SIL OFL 1.1) monospace.
+ * Licence: fonts/DM-MONO-OFL-LICENSE.txt.
+ *
+ * Both are self-hosted so the strict Content-Security-Policy
+ * (font-src 'self') stays intact and no requests go to third parties.
+ *
+ * Tokens: --font-display (headings, wordmark, big numbers),
+ *         --font-body (everything else), --font (alias of --font-body).
  */
 
 @font-face {
@@ -34,6 +40,25 @@
   src: url("./fonts/archivo-latin-700.woff2") format("woff2");
 }
 
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/dm-mono-latin-400.woff2") format("woff2");
+}
+
+/* DM Mono has no bold: the Medium cut also serves 600/700 (no faux bold). */
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("./fonts/dm-mono-latin-500.woff2") format("woff2");
+}
+
 :root {
-  --font: "Folio", "Archivo", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-display: "Folio", "Archivo", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-body: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font: var(--font-body);
 }

@@ -10,8 +10,8 @@
    Map colours live separately in src/editor/palette.ts.
 
    ================================================================== */
-/* Font: Archivo (free stand-in for Folio), self-hosted. See fonts.css,
-   which also sets --font and is loaded after this file. */
+/* Fonts: Archivo (titles, --font-display) and DM Mono (body, --font-body),
+   both self-hosted. See fonts.css, which sets the tokens and loads after this file. */
 
 :root {
   /* Teal: from the darkest corner of the room to raised surfaces */
@@ -51,7 +51,7 @@
   --shadow-1: inset 0 1px 0 rgb(255 255 255 / 4%), 0 8px 20px -10px rgb(0 0 0 / 55%);
   --shadow-2: inset 0 1px 0 rgb(255 255 255 / 5%), 0 30px 60px -24px rgb(0 0 0 / 75%), 0 6px 16px -6px rgb(0 0 0 / 40%);
 
-  --font: "Folio", "Archivo", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; /* overridden in fonts.css */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -70,7 +70,7 @@ html {
 body {
   margin: 0;
   min-height: 100%;
-  font: 400 15px/1.5 var(--font);
+  font: 400 14px/1.55 var(--font);
   color: var(--cream-100);
   background-color: var(--teal-900);
   background-image:
@@ -92,6 +92,7 @@ body::after {
 h1,
 h2,
 h3 {
+  font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--cream-50);
@@ -138,6 +139,7 @@ p {
   height: 100%;
 }
 .brand-name {
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 18px;
   letter-spacing: 0.22em;
@@ -164,7 +166,7 @@ p {
   justify-content: center;
   gap: 8px;
   padding: 10px 18px;
-  font: 500 14px/1 var(--font);
+  font: 500 13px/1 var(--font);
   color: var(--cream-100);
   background: transparent;
   border: 1px solid transparent;
@@ -377,7 +379,7 @@ p {
 .segment {
   flex: 1;
   padding: 9px 12px;
-  font: 500 14px var(--font);
+  font: 500 13px var(--font);
   color: var(--cream-300);
   background: transparent;
   border: 0;
@@ -434,6 +436,7 @@ p {
   height: 100%;
 }
 .dialog-title {
+  font-family: var(--font-display);
   font-size: 24px;
   margin-bottom: 16px;
 }
@@ -455,7 +458,7 @@ p {
   align-items: center;
   gap: 8px;
   padding: 4px 12px 4px 4px;
-  font: 500 14px var(--font);
+  font: 500 13px var(--font);
   color: var(--cream-100);
   background: rgb(243 234 214 / 5%);
   border: 1px solid var(--line);
@@ -510,7 +513,7 @@ p {
   display: block;
   width: 100%;
   padding: 9px 10px;
-  font: 500 14px var(--font);
+  font: 500 13px var(--font);
   text-align: left;
   text-decoration: none;
   color: var(--cream-100);
@@ -580,7 +583,7 @@ body.app-editor {
   min-width: 120px;
   max-width: 340px;
   padding: 8px 12px;
-  font: 500 16px var(--font);
+  font: 500 15px var(--font);
   color: var(--cream-50);
   background: transparent;
   border: 1px solid transparent;
@@ -632,7 +635,7 @@ body.app-editor {
   align-items: center;
   gap: 3px;
   padding: 9px 2px 7px;
-  font: 500 10.5px var(--font);
+  font: 500 10px var(--font);
   color: var(--cream-300);
   background: transparent;
   border: 1px solid transparent;
@@ -753,6 +756,7 @@ body.app-editor {
   margin-top: 0;
 }
 .prop-kind {
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 17px;
   color: var(--verm-400);
