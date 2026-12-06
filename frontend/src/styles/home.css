@@ -285,20 +285,14 @@ main {
 /* ---------- Window light ----------
    Warm daylight through tall windows at the upper left: a soft diagonal
    beam (::before, with two faint mullion shadows) landing in a pool of light
-   (::after) on the hero, the feature grid and the feedback forms. Static,
+   (::after) on the hero only; further down the page simply fades to blue. Static,
    behind content, never clickable. */
-.hero,
-#features,
-#feedback {
+.hero {
   position: relative;
   isolation: isolate;
 }
 .hero::before,
-.hero::after,
-#features::before,
-#features::after,
-#feedback::before,
-#feedback::after {
+.hero::after {
   content: "";
   position: absolute;
   top: 0;
@@ -309,9 +303,7 @@ main {
   z-index: -1;
   pointer-events: none;
 }
-.hero::before,
-#features::before,
-#feedback::before {
+.hero::before {
   --beam: rgb(190 235 200 / 5%);
   --bar: rgb(0 0 0 / 22%);
   background:
@@ -326,22 +318,12 @@ main {
 .hero::before {
   --beam: rgb(190 235 200 / 7%);
 }
-.hero::after,
-#features::after,
-#feedback::after {
+.hero::after {
   background: radial-gradient(ellipse 34% 40% at var(--pool-x) var(--pool-y), rgb(190 235 200 / 8%), transparent 70%);
 }
 .hero {
   --b0: 6%; --b1: 20%; --b2: 44%; --b3: 62%; --m1: 28%; --m2: 36%;
   --pool-x: 66%; --pool-y: 60%;
-}
-#features {
-  --b0: 24%; --b1: 38%; --b2: 58%; --b3: 78%; --m1: 45%; --m2: 52%;
-  --pool-x: 60%; --pool-y: 62%;
-}
-#feedback {
-  --b0: 0%; --b1: 12%; --b2: 34%; --b3: 55%; --m1: 20%; --m2: 27%;
-  --pool-x: 38%; --pool-y: 58%;
 }
 
 /* ---------- Cards ---------- */
