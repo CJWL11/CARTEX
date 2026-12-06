@@ -19,28 +19,27 @@ export const mapsRouter = Router();
 
 // ---- Validation schemas -------------------------------------------------
 
-const IdParam = z.object({ id: z.string().uuid() });
+const IdParam = z.object({ id: z.uuid() });
 
 const LngLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
-const NewMapBody = z
-  .object({
-    title: z.string().trim().min(1).max(120),
-    description: z.string().trim().max(2000).default(""),
-    view: z.object({
-      center: LngLat,
-      zoom: z.number().min(0).max(22),
-    }),
-    features: z
-      .object({
-        type: z.literal("FeatureCollection"),
-        // Detailed GeoJSON validation comes with the drawing tools.
-        // For now: cap the count so nobody can upload a gigantic payload.
-        features: z.array(z.unknown()).max(5000),
-      })
-      .default({ type: "FeatureCollection", features: [] }),
-  })
-  .strict(); // reject unknown fields instead of silently storing them
+// strictObject = reject unknown fields instead of silently storing them.
+const NewMapBody = z.strictObject({
+  title: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(2000).default(""),
+  view: z.object({
+    center: LngLat,
+    zoom: z.number().min(0).max(22),
+  }),
+  features: z
+    .object({
+      type: z.literal("FeatureCollection"),
+      // Detailed GeoJSON validation comes with the drawing tools.
+      // For now: cap the count so nobody can upload a gigantic payload.
+      features: z.array(z.unknown()).max(5000),
+    })
+    .default({ type: "FeatureCollection", features: [] }),
+});
 
 // ---- Routes -------------------------------------------------------------
 

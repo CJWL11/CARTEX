@@ -16,10 +16,7 @@ const EnvSchema = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
 
   // Must be a full origin such as https://cartex.example.com (no trailing slash).
-  PUBLIC_ORIGIN: z
-    .string()
-    .url()
-    .transform((s) => s.replace(/\/$/, "")),
+  PUBLIC_ORIGIN: z.url().transform((s) => s.replace(/\/$/, "")),
 
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 
@@ -35,7 +32,7 @@ if (!parsed.success) {
   // console.error rather than the logger: the logger itself depends on config.
   console.error("❌ Invalid environment configuration. Refusing to start.");
   for (const issue of parsed.error.issues) {
-    console.error(`   - ${issue.path.join(".")}: ${issue.message}`);
+    console.error(`   - ${issue.path.map(String).join(".")}: ${issue.message}`);
   }
   console.error("   See .env.example for the expected values.");
   process.exit(1);
