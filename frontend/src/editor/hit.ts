@@ -3,11 +3,11 @@
  *
  * When features overlap, the one that is visually on top and smaller wins:
  * a label beats a road, a road beats a building, a building beats the
- * wood it stands in.
+ * wood it stands in. Also: box-select (featuresInRect).
  */
 import type { Camera } from "./camera";
 import type { ViewOptions } from "./store";
-import { distToPolyline, pointInPolygon } from "./geometry";
+import { distToPolyline, pointInPolygon, pointInRect, segmentTouchesRect, type Rect } from "./geometry";
 import { KIND_INFO, type Feature, type FeatureKind, type MapDoc, type Vec } from "./types";
 import { labelFont, labelPx, lineHalfWidthPx } from "./render";
 
@@ -56,4 +56,33 @@ function isHit(f: Feature, cam: Camera, world: Vec, screen: Vec): boolean {
   }
   const tol = Math.max(lineHalfWidthPx(f, cam.scale), TOLERANCE_PX);
   return distToPolyline(world, f.points, false) * cam.scale <= tol;
+}
+
+/**
+ * Box select: every feature that TOUCHES the rectangle (in metres).
+ * A feature counts if any of its points is inside the box or any of its
+ * segments crosses it. Text labels count by their anchor point. Hidden
+ * layers (contours / labels switched off) are ignored, like in hitTest.
+ */
+export function featuresInRect(doc: MapDoc, rect: Rect, view: ViewOptions): Feature[] {
+  const out: Feature[] = [];
+  for (const f of doc.features) {
+    if (f.kind === "contour" && !view.showContours) continue;
+    if (f.kind === "label" && !view.showLabels) continue;
+    const geom = KIND_INFO[f.kind].geometry;
+    if (f.points.some((p) => pointInRect(p, rect))) {
+      out.push(f);
+      continue;
+    }
+    if (geom === "point") continue;
+    const n = f.points.length;
+    const segs = geom === "area" ? n : n - 1;
+    for (let i = 0; i < segs; i++) {
+      if (segmentTouchesRect(f.points[i]!, f.points[(i + 1) % n]!, rect)) {
+        out.push(f);
+        break;
+      }
+    }
+  }
+  return out;
 }

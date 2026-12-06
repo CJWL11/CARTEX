@@ -22,12 +22,27 @@ export const palette = {
   wood: "#d6e3bd",
   woodTree: "#7d9b58",
   woodEdge: "#9fb87e",
+  woodConiferous: "#c3d6b7", // slightly darker and bluer than deciduous
+  woodConiferousTree: "#4a7558",
+  woodConiferousEdge: "#8fae9a",
+  woodMixed: "#cfe0ba",
+  woodScrub: "#e6e9bd", // pale yellow-green
+  woodScrubTree: "#a3a95c",
+  woodScrubEdge: "#c3c98e",
+  woodOrchard: "#e0eecb", // light green
+  woodOrchardTree: "#6f9a4a",
+  woodOrchardEdge: "#a9c68a",
   treeline: "#5d7f3d",
   treelineEdge: "#3d5a28",
+  hedge: "#3f6a2c", // continuous dark-green hedge line
+  hedgeDot: "#4d7a35",
+  beltFill: "#cfe2b4", // wide band behind a tree belt
+  beltEdge: "#9fba7f",
 
   water: "#b9d5e2",
   waterEdge: "#5f93ad",
   river: "#6fa3c0",
+  stream: "#8dbbd3", // a little lighter than a river
   waterLabel: "#2f6582",
 
   contour: "#b98656",

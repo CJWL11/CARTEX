@@ -127,3 +127,54 @@ export function gridRef(doc: MapDoc, p: Vec): string {
   const n = Math.floor(clamp(doc.height - p.y, 0, doc.height) / 10);
   return `${String(e).padStart(digits, "0")} ${String(n).padStart(digits, "0")}`;
 }
+
+/** An axis-aligned rectangle in metres (x0 <= x1, y0 <= y1). */
+export interface Rect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export const pointInRect = (p: Vec, r: Rect): boolean => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1;
+
+/** Does the segment a→b touch the rectangle? (Liang–Barsky line clipping.) */
+export function segmentTouchesRect(a: Vec, b: Vec, r: Rect): boolean {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const p = [-dx, dx, -dy, dy];
+  const q = [a.x - r.x0, r.x1 - a.x, a.y - r.y0, r.y1 - a.y];
+  let t0 = 0;
+  let t1 = 1;
+  for (let i = 0; i < 4; i++) {
+    const pi = p[i]!;
+    const qi = q[i]!;
+    if (pi === 0) {
+      if (qi < 0) return false; // parallel to this edge and outside it
+    } else {
+      const t = qi / pi;
+      if (pi < 0) {
+        if (t > t1) return false;
+        if (t > t0) t0 = t;
+      } else {
+        if (t < t0) return false;
+        if (t < t1) t1 = t;
+      }
+    }
+  }
+  return true;
+}
+
+/** Bounding box of a set of points (null if there are none). */
+export function boundsOf(pts: readonly Vec[]): Rect | null {
+  const first = pts[0];
+  if (!first) return null;
+  const r: Rect = { x0: first.x, y0: first.y, x1: first.x, y1: first.y };
+  for (const p of pts) {
+    r.x0 = Math.min(r.x0, p.x);
+    r.y0 = Math.min(r.y0, p.y);
+    r.x1 = Math.max(r.x1, p.x);
+    r.y1 = Math.max(r.y1, p.y);
+  }
+  return r;
+}

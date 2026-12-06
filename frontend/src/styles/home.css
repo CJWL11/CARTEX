@@ -6,11 +6,6 @@
    casting a long shadow into the dark.
    ================================================================== */
 
-/* Wordmark accent (also used on the builder page via theme tokens) */
-.brand-x {
-  color: var(--verm-500);
-}
-
 .app-home {
   overflow-x: hidden;
 }

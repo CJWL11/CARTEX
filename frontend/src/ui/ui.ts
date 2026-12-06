@@ -10,11 +10,29 @@ import { api, API_ENABLED, ApiError, type MapSummary } from "../api/client";
 import type { Editor } from "../editor/editor";
 import type { Store } from "../editor/store";
 import { TOOL_META, type ToolId } from "../editor/tools";
-import { KIND_INFO, LIMITS, ROAD_CLASSES, ROAD_INFO, type Feature, type RoadClass } from "../editor/types";
+import {
+  FEATURE_KINDS,
+  FOREST_INFO,
+  FOREST_TYPES,
+  KIND_INFO,
+  LIMITS,
+  RIVER_CLASSES,
+  RIVER_INFO,
+  ROAD_CLASSES,
+  ROAD_INFO,
+  TREELINE_CLASSES,
+  TREELINE_INFO,
+  type Feature,
+  type FeatureKind,
+  type ForestType,
+  type RiverClass,
+  type RoadClass,
+  type TreelineClass,
+} from "../editor/types";
 import { clamp, formatArea, formatDistance, gridRef, polygonArea, polylineLength } from "../editor/geometry";
 import { exportJson, exportPng, importJson } from "../editor/io";
 import { parseDoc } from "../editor/validate";
-import { byId, el, field } from "../shared/dom";
+import { button, byId, el, field } from "../shared/dom";
 import { session } from "../shared/session";
 import { openAuthDialog } from "../shared/dialogs";
 import { ICONS } from "./icons";
@@ -104,9 +122,9 @@ function mountToolRail(editor: Editor): void {
   for (const t of TOOL_META) {
     const b = el("button", "tool-btn");
     b.type = "button";
-    b.title = `${t.label} (${t.key.toUpperCase()})`;
+    b.title = `${t.label} (${t.key})`;
     b.innerHTML = ICONS[t.id]; // constant, trusted SVG
-    b.append(el("span", "tool-label", t.label), el("span", "tool-key", t.key.toUpperCase()));
+    b.append(el("span", "tool-label", t.label), el("span", "tool-key", t.key));
     b.addEventListener("click", () => editor.setTool(t.id));
     rail.append(b);
     buttons.set(t.id, b);
@@ -123,25 +141,94 @@ function mountToolRail(editor: Editor): void {
   };
 }
 
+/** One row of a "pick a type" list (road type, wood type...). */
+interface PickItem {
+  value: string;
+  label: string;
+  /** Small grey text on the right, e.g. the width. */
+  detail?: string;
+  /** CSS classes of the little colour sample (see theme.css). */
+  swatch: string;
+}
+
+/** A radio list with a colour swatch per row, like the road-type picker. */
+function pickerList(name: string, items: PickItem[], current: string, onPick: (value: string) => void): HTMLElement {
+  const list = el("div", "road-list");
+  for (const it of items) {
+    const item = el("label", "road-option");
+    const radio = el("input");
+    radio.type = "radio";
+    radio.name = name;
+    radio.value = it.value;
+    radio.checked = it.value === current;
+    radio.addEventListener("change", () => onPick(it.value));
+    item.append(radio, el("span", it.swatch), el("span", "", it.label), el("span", "muted small", it.detail ?? ""));
+    list.append(item);
+  }
+  return list;
+}
+
 function renderToolOptions(editor: Editor, root: HTMLElement, id: ToolId, label: string, hint: string): void {
   root.replaceChildren(el("h2", "panel-title", `Tool · ${label}`));
+  editor.onMeasurementsChange = () => {}; // only the Measure panel listens
 
   if (id === "road") {
-    const list = el("div", "road-list");
-    for (const cls of ROAD_CLASSES) {
-      const info = ROAD_INFO[cls];
-      const item = el("label", "road-option");
-      const radio = el("input");
-      radio.type = "radio";
-      radio.name = "road-class";
-      radio.value = cls;
-      radio.checked = editor.options.roadClass === cls;
-      radio.addEventListener("change", () => (editor.options.roadClass = cls));
-      const swatch = el("span", `road-swatch road-${cls}`);
-      item.append(radio, swatch, el("span", "", info.label), el("span", "muted small", `${info.width} m`));
-      list.append(item);
-    }
-    root.append(list);
+    root.append(
+      pickerList(
+        "road-class",
+        ROAD_CLASSES.map((cls) => ({
+          value: cls,
+          label: ROAD_INFO[cls].label,
+          detail: `${ROAD_INFO[cls].width} m`,
+          swatch: `road-swatch road-${cls}`,
+        })),
+        editor.options.roadClass,
+        (v) => (editor.options.roadClass = v as RoadClass),
+      ),
+    );
+  }
+
+  if (id === "river") {
+    root.append(
+      pickerList(
+        "river-class",
+        RIVER_CLASSES.map((cls) => ({
+          value: cls,
+          label: RIVER_INFO[cls].label,
+          detail: `${RIVER_INFO[cls].width} m`,
+          swatch: `pick-swatch river-${cls}`,
+        })),
+        editor.options.riverClass,
+        (v) => (editor.options.riverClass = v as RiverClass),
+      ),
+    );
+  }
+
+  if (id === "treeline") {
+    root.append(
+      pickerList(
+        "tree-class",
+        TREELINE_CLASSES.map((cls) => ({
+          value: cls,
+          label: TREELINE_INFO[cls].label,
+          detail: `${TREELINE_INFO[cls].width} m`,
+          swatch: `pick-swatch tree-${cls}`,
+        })),
+        editor.options.treeClass,
+        (v) => (editor.options.treeClass = v as TreelineClass),
+      ),
+    );
+  }
+
+  if (id === "woodland") {
+    root.append(
+      pickerList(
+        "forest-type",
+        FOREST_TYPES.map((t) => ({ value: t, label: FOREST_INFO[t].label, swatch: `pick-swatch forest-${t}` })),
+        editor.options.forestType,
+        (v) => (editor.options.forestType = v as ForestType),
+      ),
+    );
   }
 
   if (id === "contour") {
@@ -162,6 +249,19 @@ function renderToolOptions(editor: Editor, root: HTMLElement, id: ToolId, label:
     root.append(field("Text height (m)", input));
   }
 
+  if (id === "measure") {
+    // Finished measurements stay pinned on the map until cleared here (or with Esc).
+    const clear = button("", "btn btn-ghost", () => editor.clearMeasurements());
+    const sync = () => {
+      const n = editor.measurementCount;
+      clear.textContent = `Clear measurements (${n})`;
+      clear.disabled = n === 0;
+    };
+    editor.onMeasurementsChange = sync;
+    sync();
+    root.append(clear);
+  }
+
   root.append(el("p", "muted small", hint));
 }
 
@@ -179,15 +279,40 @@ function numberInput(value: number, min: number, max: number, step: number): HTM
 // Properties of the selected feature
 // ---------------------------------------------------------------------------
 
+/** "Road" / "Roads" etc. for the multi-selection summary. */
+const KIND_PLURAL: Record<FeatureKind, [string, string]> = {
+  road: ["Road", "Roads"],
+  river: ["River", "Rivers"],
+  treeline: ["Tree line", "Tree lines"],
+  contour: ["Contour", "Contours"],
+  building: ["Building", "Buildings"],
+  woodland: ["Woodland", "Woodlands"],
+  water: ["Lake", "Lakes"],
+  label: ["Text label", "Text labels"],
+};
+
+/** e.g. "3 Roads, 2 Buildings". */
+function describeKinds(fs: readonly Feature[]): string {
+  const counts = new Map<FeatureKind, number>();
+  for (const f of fs) counts.set(f.kind, (counts.get(f.kind) ?? 0) + 1);
+  return FEATURE_KINDS.filter((k) => counts.has(k))
+    .map((k) => {
+      const n = counts.get(k) ?? 0;
+      return `${n} ${KIND_PLURAL[k][n === 1 ? 0 : 1]}`;
+    })
+    .join(", ");
+}
+
 function mountProperties(editor: Editor, store: Store): void {
   const root = byId("properties");
-  let builtFor: string | null | undefined; // which feature the panel currently shows
+  let builtFor: string | undefined; // which selection the panel currently shows (ids joined)
   let stats: HTMLElement | null = null;
   const bound: { control: HTMLInputElement | HTMLSelectElement; read: (f: Feature) => string }[] = [];
 
   /**
    * Live-edit a control: changes show on the map as you type, and the whole
    * edit becomes ONE undo step when you leave the field.
+   * (These controls only exist when exactly one feature is selected.)
    */
   function bind(control: HTMLInputElement | HTMLSelectElement, read: (f: Feature) => string, apply: (f: Feature, v: string) => void) {
     let before: string | null = null;
@@ -205,15 +330,49 @@ function mountProperties(editor: Editor, store: Store): void {
     bound.push({ control, read });
   }
 
-  function build(f: Feature | undefined): void {
-    builtFor = f?.id ?? null;
+  /** A <select> built from a constant list of types. */
+  function typeSelect<T extends string>(values: readonly T[], labelOf: (v: T) => string): HTMLSelectElement {
+    const sel = el("select");
+    for (const v of values) {
+      const o = el("option", "", labelOf(v));
+      o.value = v;
+      sel.append(o);
+    }
+    return sel;
+  }
+
+  /** Duplicate + Delete, shown for one or many selected features. */
+  function addActions(): void {
+    const row = el("div", "prop-actions");
+    row.append(
+      button("Duplicate", "btn btn-ghost", () => editor.duplicateSelection()),
+      button("Delete", "btn btn-danger", () => store.deleteSelected()),
+    );
+    root.append(row);
+  }
+
+  function build(fs: Feature[]): void {
+    builtFor = fs.map((f) => f.id).join(",");
     bound.length = 0;
     stats = null;
     root.replaceChildren(el("h2", "panel-title", "Selection"));
-    if (!f) {
-      root.append(el("p", "muted small", "Nothing selected. Use Select (V) and click something on the map."));
+
+    if (fs.length === 0) {
+      root.append(el("p", "muted small", "Nothing selected. Use Select (1) and click something on the map, or drag a box around several things."));
       return;
     }
+
+    if (fs.length > 1) {
+      root.append(el("div", "prop-kind", `${fs.length} features selected`), el("p", "muted small", describeKinds(fs)));
+      if (fs.some((f) => KIND_INFO[f.kind].geometry === "line")) {
+        stats = el("dl", "stats");
+        root.append(stats);
+      }
+      addActions();
+      return;
+    }
+
+    const f = fs[0]!;
     root.append(el("div", "prop-kind", KIND_INFO[f.kind].label));
 
     const name = el("input");
@@ -225,14 +384,24 @@ function mountProperties(editor: Editor, store: Store): void {
     root.append(field(f.kind === "label" ? "Text" : "Name", name));
 
     if (f.kind === "road") {
-      const sel = el("select");
-      for (const cls of ROAD_CLASSES) {
-        const o = el("option", "", ROAD_INFO[cls].label);
-        o.value = cls;
-        sel.append(o);
-      }
+      const sel = typeSelect(ROAD_CLASSES, (cls) => ROAD_INFO[cls].label);
       bind(sel, (x) => x.roadClass ?? "minor", (x, v) => (x.roadClass = v as RoadClass));
       root.append(field("Road type", sel));
+    }
+    if (f.kind === "river") {
+      const sel = typeSelect(RIVER_CLASSES, (cls) => RIVER_INFO[cls].label);
+      bind(sel, (x) => x.riverClass ?? "river", (x, v) => (x.riverClass = v as RiverClass));
+      root.append(field("River size", sel));
+    }
+    if (f.kind === "treeline") {
+      const sel = typeSelect(TREELINE_CLASSES, (cls) => TREELINE_INFO[cls].label);
+      bind(sel, (x) => x.treeClass ?? "treeline", (x, v) => (x.treeClass = v as TreelineClass));
+      root.append(field("Type", sel));
+    }
+    if (f.kind === "woodland") {
+      const sel = typeSelect(FOREST_TYPES, (t) => FOREST_INFO[t].label);
+      bind(sel, (x) => x.forestType ?? "deciduous", (x, v) => (x.forestType = v as ForestType));
+      root.append(field("Wood type", sel));
     }
     if (f.kind === "contour") {
       const n = numberInput(0, -1000, 9000, 10);
@@ -253,44 +422,49 @@ function mountProperties(editor: Editor, store: Store): void {
 
     stats = el("dl", "stats");
     root.append(stats);
-
-    const del = el("button", "btn btn-danger", "Delete");
-    del.type = "button";
-    del.addEventListener("click", () => store.deleteSelected());
-    root.append(del);
+    addActions();
   }
 
-  function update(f: Feature): void {
-    for (const b of bound) {
-      if (document.activeElement !== b.control) b.control.value = b.read(f);
+  function update(fs: readonly Feature[]): void {
+    const f = fs.length === 1 ? fs[0] : undefined;
+    if (f) {
+      for (const b of bound) {
+        if (document.activeElement !== b.control) b.control.value = b.read(f);
+      }
     }
     if (!stats) return;
     const rows: [string, string][] = [];
-    const geom = KIND_INFO[f.kind].geometry;
-    if (geom === "line") {
-      rows.push(["Length", formatDistance(polylineLength(f.points))]);
-      rows.push(["Points", String(f.points.length)]);
-    } else if (geom === "area") {
-      rows.push(["Area", formatArea(polygonArea(f.points))]);
-      rows.push(["Perimeter", formatDistance(polylineLength(f.points, true))]);
-      rows.push(["Corners", String(f.points.length)]);
-    } else if (f.points[0]) {
-      rows.push(["Grid ref", gridRef(store.doc, f.points[0])]);
+    if (!f) {
+      // several selected: combined length of the line features (roads, rivers...)
+      const lines = fs.filter((x) => KIND_INFO[x.kind].geometry === "line");
+      rows.push(["Combined length", formatDistance(lines.reduce((sum, x) => sum + polylineLength(x.points), 0))]);
+    } else {
+      const geom = KIND_INFO[f.kind].geometry;
+      if (geom === "line") {
+        rows.push(["Length", formatDistance(polylineLength(f.points))]);
+        rows.push(["Points", String(f.points.length)]);
+      } else if (geom === "area") {
+        rows.push(["Area", formatArea(polygonArea(f.points))]);
+        rows.push(["Perimeter", formatDistance(polylineLength(f.points, true))]);
+        rows.push(["Corners", String(f.points.length)]);
+      } else if (f.points[0]) {
+        rows.push(["Grid ref", gridRef(store.doc, f.points[0])]);
+      }
     }
     stats.replaceChildren(...rows.flatMap(([k, v]) => [el("dt", "", k), el("dd", "", v)]));
   }
 
   store.subscribe(() => {
-    const f = store.selected;
-    if ((f?.id ?? null) !== builtFor) build(f);
-    if (f) update(f);
+    const fs = store.selectedFeatures;
+    if (fs.map((f) => f.id).join(",") !== builtFor) build(fs);
+    update(fs);
   });
-  build(store.selected);
+  build(store.selectedFeatures);
 
-  // A new text label: jump straight to typing its text.
+  // A new text label: jump straight to typing its text. (The editor has already
+  // switched back to Select and selected the new feature, whatever its kind.)
   editor.onFeatureCreated = (f) => {
     if (f.kind !== "label") return;
-    editor.setTool("select");
     const input = document.getElementById("prop-name") as HTMLInputElement | null;
     input?.focus();
     input?.select();
@@ -367,7 +541,7 @@ function mountTopBar(editor: Editor, store: Store, setStatus: (t: string, k?: St
   });
   title.addEventListener("change", () => {
     if (!title.value.trim()) {
-      title.value = "Untitled map";
+      title.value = "Untitled";
       store.doc.title = title.value;
       store.changed();
     }

@@ -9,7 +9,7 @@
  * Autosave writes to the browser's localStorage, so work survives a
  * refresh or a closed tab, with no server needed.
  */
-import { createEmptyDoc, type Feature, type MapDoc } from "./types";
+import { LIMITS, createEmptyDoc, type Feature, type MapDoc } from "./types";
 import { parseDoc } from "./validate";
 import { createSampleDoc } from "./sample";
 
@@ -37,7 +37,8 @@ const DEFAULT_VIEW: ViewOptions = {
 export class Store {
   doc: MapDoc;
   view: ViewOptions;
-  selectedId: string | null = null;
+  /** Ids of the selected features (document order is NOT implied; see selectedFeatures). */
+  selectedIds: string[] = [];
   /** Called after each autosave attempt. */
   onAutosave: (ok: boolean) => void = () => {};
 
@@ -61,8 +62,21 @@ export class Store {
     for (const fn of this.listeners) fn();
   }
 
+  /** The selected feature, but ONLY when exactly one is selected. */
   get selected(): Feature | undefined {
-    return this.selectedId ? this.doc.features.find((f) => f.id === this.selectedId) : undefined;
+    const id = this.selectedIds.length === 1 ? this.selectedIds[0] : undefined;
+    return id ? this.doc.features.find((f) => f.id === id) : undefined;
+  }
+
+  /** Every selected feature, in document (drawing) order. */
+  get selectedFeatures(): Feature[] {
+    if (!this.selectedIds.length) return [];
+    const ids = new Set(this.selectedIds);
+    return this.doc.features.filter((f) => ids.has(f.id));
+  }
+
+  isSelected(id: string): boolean {
+    return this.selectedIds.includes(id);
   }
 
   get canUndo(): boolean {
@@ -114,24 +128,57 @@ export class Store {
 
   // ---- common edits ----
 
+  /** Select exactly one feature (or nothing, with null). */
   select(id: string | null): void {
-    if (this.selectedId === id) return;
-    this.selectedId = id;
+    this.setSelection(id ? [id] : []);
+  }
+
+  /** Replace the whole selection. Only redraws if it really changed. */
+  setSelection(ids: readonly string[]): void {
+    const next = [...new Set(ids)];
+    if (next.length === this.selectedIds.length && next.every((id, i) => id === this.selectedIds[i])) return;
+    this.selectedIds = next;
     this.emit();
+  }
+
+  /** Shift+click: add the feature if it isn't selected, remove it if it is. */
+  toggleSelect(id: string): void {
+    this.setSelection(this.isSelected(id) ? this.selectedIds.filter((x) => x !== id) : [...this.selectedIds, id]);
+  }
+
+  selectAll(): void {
+    this.setSelection(this.doc.features.map((f) => f.id));
   }
 
   addFeature(f: Feature): void {
     this.checkpoint();
     this.doc.features.push(f);
-    this.selectedId = f.id;
+    this.selectedIds = [f.id];
     this.changed();
   }
 
-  deleteSelected(): void {
-    if (!this.selectedId) return;
+  /**
+   * Add several features as ONE undo step and select them (paste, duplicate).
+   * Returns how many were added (fewer if the map would exceed its size limit).
+   */
+  addFeatures(fs: readonly Feature[]): number {
+    const room = Math.max(0, LIMITS.maxFeatures - this.doc.features.length);
+    const add = fs.slice(0, room);
+    if (!add.length) return 0;
     this.checkpoint();
-    this.doc.features = this.doc.features.filter((f) => f.id !== this.selectedId);
-    this.selectedId = null;
+    this.doc.features.push(...add);
+    this.selectedIds = add.map((f) => f.id);
+    this.changed();
+    return add.length;
+  }
+
+  /** Delete everything selected as ONE undo step. */
+  deleteSelected(): void {
+    if (!this.selectedIds.length) return;
+    const ids = new Set(this.selectedIds);
+    this.checkpoint();
+    this.doc.features = this.doc.features.filter((f) => !ids.has(f.id));
+    this.selectedIds = [];
     this.changed();
   }
 
@@ -139,7 +186,7 @@ export class Store {
   replaceDoc(doc: MapDoc): void {
     this.checkpoint();
     this.doc = doc;
-    this.selectedId = null;
+    this.selectedIds = [];
     this.changed();
   }
 
@@ -157,8 +204,11 @@ export class Store {
     this.emit();
   }
 
+  /** After undo/redo: forget selected ids whose features no longer exist. */
   private fixSelection(): void {
-    if (this.selectedId && !this.doc.features.some((f) => f.id === this.selectedId)) this.selectedId = null;
+    if (!this.selectedIds.length) return;
+    const alive = new Set(this.doc.features.map((f) => f.id));
+    this.selectedIds = this.selectedIds.filter((id) => alive.has(id));
   }
 
   /** Debounced: saves 0.6 s after the last change, not on every mouse move. */

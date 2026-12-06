@@ -5,7 +5,7 @@
  *
  *   desk → paper sheet → woodland → water → contours → rivers →
  *   tree lines → buildings → roads → grid → names & labels →
- *   sheet border → selection highlight
+ *   sheet border → selection highlight (editor only)
  *
  * The same function draws the live editor AND the PNG export, so what
  * you see is exactly what you export.
@@ -13,12 +13,27 @@
 import type { Camera } from "./camera";
 import type { ViewOptions } from "./store";
 import { palette as c } from "./palette";
-import { KIND_INFO, RIVER_WIDTH, ROAD_INFO, type Feature, type FeatureKind, type MapDoc, type RoadClass, type Vec } from "./types";
-import { centroid, formatDistance, longestSegment } from "./geometry";
+import {
+  FOREST_INFO,
+  KIND_INFO,
+  RIVER_INFO,
+  ROAD_INFO,
+  TREELINE_INFO,
+  type Feature,
+  type FeatureKind,
+  type ForestType,
+  type MapDoc,
+  type RiverClass,
+  type RoadClass,
+  type TreelineClass,
+  type Vec,
+} from "./types";
+import { bearing, centroid, dist, formatDistance, longestSegment, polylineLength } from "./geometry";
 
 export interface RenderOptions {
   view: ViewOptions;
-  selectedId?: string | null;
+  /** Ids of every selected feature (handles show only when exactly one). */
+  selectedIds?: readonly string[];
   activeVertex?: number | null;
   /** PNG export: no desk background, no selection. */
   forExport?: boolean;
@@ -35,15 +50,27 @@ export function roadPx(cls: RoadClass, scale: number): number {
   return Math.max(info.width * scale, info.minPx);
 }
 
+/** On-screen river width: real width, but never thinner than minPx. */
+export function riverPx(cls: RiverClass, scale: number): number {
+  const info = RIVER_INFO[cls];
+  return Math.max(info.width * scale, info.minPx);
+}
+
+/** On-screen width of a tree line / hedge / belt. */
+export function treelinePx(cls: TreelineClass, scale: number): number {
+  const info = TREELINE_INFO[cls];
+  return Math.max(info.width * scale, info.minPx);
+}
+
 /** Half the drawn width of a line feature, in pixels (used for hit-testing). */
 export function lineHalfWidthPx(f: Feature, scale: number): number {
   switch (f.kind) {
     case "road":
       return roadPx(f.roadClass ?? "minor", scale) / 2 + 1;
     case "river":
-      return Math.max(RIVER_WIDTH * scale, 1.5) / 2;
+      return riverPx(f.riverClass ?? "river", scale) / 2;
     case "treeline":
-      return Math.max(2.5 * scale, 2.2);
+      return treelinePx(f.treeClass ?? "treeline", scale) / 2;
     default:
       return 1;
   }
@@ -114,9 +141,12 @@ export function renderMap(
   g.lineWidth = 2;
   g.strokeRect(o.x, o.y, sw, sh);
 
-  if (!opts.forExport && opts.selectedId) {
-    const sel = doc.features.find((f) => f.id === opts.selectedId);
-    if (sel) drawSelection(g, cam, sel, opts.activeVertex ?? null);
+  if (!opts.forExport && opts.selectedIds && opts.selectedIds.length) {
+    const ids = new Set(opts.selectedIds);
+    const single = ids.size === 1; // vertex handles only make sense for one feature
+    for (const f of doc.features) {
+      if (ids.has(f.id)) drawSelection(g, cam, f, single, single ? (opts.activeVertex ?? null) : null);
+    }
   }
   g.restore();
 }
@@ -174,40 +204,124 @@ function readableAngle(a: number): number {
 
 // ---------------- Feature layers ----------------
 
-let treeTile: HTMLCanvasElement | null = null;
-/** A small repeating tile of tree symbols for woodland fill. */
-function getTreeTile(): HTMLCanvasElement {
-  if (treeTile) return treeTile;
+// ---- Woodland tree symbols ----
+
+type Pen = CanvasRenderingContext2D;
+
+/** A round broadleaf tree: a ball of leaves on a short trunk. */
+function roundTree(p: Pen, x: number, y: number, color: string): void {
+  p.fillStyle = color;
+  p.beginPath();
+  p.arc(x, y, 2.6, 0, Math.PI * 2);
+  p.fill();
+  p.fillRect(x - 0.5, y + 2, 1, 3);
+}
+
+/** A pointed conifer (fir): a small triangle on a short trunk. */
+function firTree(p: Pen, x: number, y: number, color: string): void {
+  p.fillStyle = color;
+  p.beginPath();
+  p.moveTo(x, y - 4);
+  p.lineTo(x + 3, y + 2.5);
+  p.lineTo(x - 3, y + 2.5);
+  p.closePath();
+  p.fill();
+  p.fillRect(x - 0.5, y + 2.5, 1, 2.5);
+}
+
+/** A tuft of scrub: three little strokes fanning out of one point. */
+function tuft(p: Pen, x: number, y: number, color: string): void {
+  p.strokeStyle = color;
+  p.lineWidth = 1;
+  p.lineCap = "round";
+  p.beginPath();
+  p.moveTo(x - 2.5, y + 1.5);
+  p.lineTo(x - 1.2, y - 2);
+  p.moveTo(x, y + 1.5);
+  p.lineTo(x, y - 3);
+  p.moveTo(x + 2.5, y + 1.5);
+  p.lineTo(x + 1.2, y - 2);
+  p.stroke();
+}
+
+/** Each forest type is a small repeating tile; they are drawn once and cached. */
+const forestTiles = new Map<ForestType, HTMLCanvasElement>();
+
+function getForestTile(type: ForestType): HTMLCanvasElement {
+  const cached = forestTiles.get(type);
+  if (cached) return cached;
+
+  const size = { deciduous: 22, coniferous: 20, mixed: 30, scrub: 26, orchard: 16 }[type];
   const t = document.createElement("canvas");
-  t.width = t.height = 22;
+  t.width = t.height = size;
   const p = t.getContext("2d")!;
-  p.fillStyle = c.woodTree;
-  const tree = (x: number, y: number) => {
-    p.beginPath();
-    p.arc(x, y, 2.6, 0, Math.PI * 2);
-    p.fill();
-    p.fillRect(x - 0.5, y + 2, 1, 3);
-  };
-  tree(5, 5);
-  tree(16, 15);
-  treeTile = t;
+
+  switch (type) {
+    case "deciduous":
+      roundTree(p, 5, 5, c.woodTree);
+      roundTree(p, 16, 15, c.woodTree);
+      break;
+    case "coniferous":
+      firTree(p, 5, 6, c.woodConiferousTree);
+      firTree(p, 15, 16, c.woodConiferousTree);
+      break;
+    case "mixed": // round and pointed trees alternating like a chessboard
+      roundTree(p, 7, 7, c.woodTree);
+      firTree(p, 22, 7, c.woodConiferousTree);
+      firTree(p, 7, 22, c.woodConiferousTree);
+      roundTree(p, 22, 22, c.woodTree);
+      break;
+    case "scrub": // sparse tufts and dots
+      tuft(p, 6, 8, c.woodScrubTree);
+      tuft(p, 19, 19, c.woodScrubTree);
+      p.fillStyle = c.woodScrubTree;
+      for (const [x, y] of [[19, 6], [8, 21]] as const) {
+        p.beginPath();
+        p.arc(x, y, 1, 0, Math.PI * 2);
+        p.fill();
+      }
+      break;
+    case "orchard": // small round trees on a regular, aligned grid
+      p.fillStyle = c.woodOrchardTree;
+      p.beginPath();
+      p.arc(8, 8, 2.4, 0, Math.PI * 2);
+      p.fill();
+      break;
+  }
+  forestTiles.set(type, t);
   return t;
 }
 
+/** Outline colour of each woodland type. */
+const FOREST_EDGE: Record<ForestType, string> = {
+  deciduous: c.woodEdge,
+  coniferous: c.woodConiferousEdge,
+  mixed: c.woodEdge,
+  scrub: c.woodScrubEdge,
+  orchard: c.woodOrchardEdge,
+};
+
 function drawWoodland(g: CanvasRenderingContext2D, cam: Camera, fs: Feature[], origin: Vec): void {
   if (!fs.length) return;
-  const pattern = g.createPattern(getTreeTile(), "repeat");
-  // Anchor the pattern to the sheet so trees don't "swim" when panning.
-  pattern?.setTransform(new DOMMatrix().translateSelf(origin.x, origin.y));
+  // One pattern per forest type, created lazily for this frame.
+  const patterns = new Map<ForestType, CanvasPattern | null>();
   for (const f of fs) {
+    const type = f.forestType ?? "deciduous";
+    let pattern = patterns.get(type);
+    if (pattern === undefined) {
+      pattern = g.createPattern(getForestTile(type), "repeat");
+      // Anchor the pattern to the sheet so trees don't "swim" when panning.
+      pattern?.setTransform(new DOMMatrix().translateSelf(origin.x, origin.y));
+      patterns.set(type, pattern);
+    }
     tracePath(g, cam, f.points, true);
-    g.fillStyle = c.wood;
+    g.fillStyle = FOREST_INFO[type].fill;
     g.fill();
     if (pattern) {
       g.fillStyle = pattern;
       g.fill();
     }
-    g.strokeStyle = c.woodEdge;
+    g.strokeStyle = FOREST_EDGE[type];
     g.lineWidth = 1;
     g.stroke();
   }
@@ -241,51 +355,128 @@ function drawContours(g: CanvasRenderingContext2D, cam: Camera, fs: Feature[], w
   }
 }
 
+/** Largest rivers first, so smaller streams are drawn on top and visibly join them. */
+const RIVER_ORDER: RiverClass[] = ["major", "river", "stream"];
+
 function drawRivers(g: CanvasRenderingContext2D, cam: Camera, fs: Feature[]): void {
+  if (!fs.length) return;
   g.save();
   g.lineCap = "round";
   g.lineJoin = "round";
-  g.strokeStyle = c.river;
-  g.lineWidth = Math.max(RIVER_WIDTH * cam.scale, 1.5);
-  for (const f of fs) {
-    tracePath(g, cam, f.points, false);
-    g.stroke();
+  for (const cls of RIVER_ORDER) {
+    g.strokeStyle = RIVER_INFO[cls].color;
+    g.lineWidth = riverPx(cls, cam.scale);
+    for (const f of fs) {
+      if ((f.riverClass ?? "river") !== cls) continue;
+      tracePath(g, cam, f.points, false);
+      g.stroke();
+    }
   }
   g.restore();
 }
 
-function drawTreelines(g: CanvasRenderingContext2D, cam: Camera, fs: Feature[]): void {
-  const spacing = Math.max(8, 9 / cam.scale); // metres between tree symbols
-  const r = Math.max(2.5 * cam.scale, 2.2); // pixel radius
-  g.save();
-  for (const f of fs) {
-    // faint hedge line underneath
-    tracePath(g, cam, f.points, false);
-    g.strokeStyle = c.treeline;
-    g.globalAlpha = 0.5;
-    g.lineWidth = Math.max(1, cam.scale);
-    g.stroke();
-    g.globalAlpha = 1;
+/**
+ * Call `cb` at points spaced `spacing` metres apart along a polyline,
+ * starting `start` metres in. Also passes the unit normal (pointing left of
+ * the direction of travel) so symbols can be offset to either side.
+ */
+function walkAlong(
+  pts: readonly Vec[],
+  spacing: number,
+  start: number,
+  cb: (p: Vec, nx: number, ny: number) => void,
+): void {
+  let next = start;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len === 0) continue;
+    const nx = -(b.y - a.y) / len;
+    const ny = (b.x - a.x) / len;
+    while (next <= len) {
+      const t = next / len;
+      cb({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, nx, ny);
+      next += spacing;
+    }
+    next -= len;
+  }
+}
 
-    // trees placed every `spacing` metres along the line
-    g.fillStyle = c.treeline;
-    g.strokeStyle = c.treelineEdge;
-    g.lineWidth = 0.8;
-    let next = 0;
-    for (let i = 1; i < f.points.length; i++) {
-      const a = f.points[i - 1]!;
-      const b = f.points[i]!;
-      const len = Math.hypot(b.x - a.x, b.y - a.y);
-      while (next <= len) {
-        const t = len === 0 ? 0 : next / len;
-        const s = cam.toScreen({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-        g.beginPath();
-        g.arc(s.x, s.y, r, 0, Math.PI * 2);
-        g.fill();
+/** Widest bands first so a hedge crossing a tree belt stays visible. */
+const TREELINE_ORDER: TreelineClass[] = ["belt", "treeline", "hedge"];
+
+function drawTreelines(g: CanvasRenderingContext2D, cam: Camera, fs: Feature[]): void {
+  if (!fs.length) return;
+  const dot = (x: number, y: number, r: number) => {
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+  };
+  g.save();
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  for (const cls of TREELINE_ORDER) {
+    for (const f of fs) {
+      if ((f.treeClass ?? "treeline") !== cls) continue;
+      const wpx = treelinePx(cls, cam.scale);
+
+      if (cls === "hedge") {
+        // A continuous dark-green line with small bush dots packed along it.
+        tracePath(g, cam, f.points, false);
+        g.strokeStyle = c.hedge;
+        g.lineWidth = Math.max(wpx * 0.6, 1.4);
         g.stroke();
-        next += spacing;
+        g.fillStyle = c.hedgeDot;
+        g.strokeStyle = c.treelineEdge;
+        g.lineWidth = 0.6;
+        const r = Math.max(wpx * 0.5, 1.3);
+        walkAlong(f.points, Math.max(2.5, 4.5 / cam.scale), 0, (p) => {
+          const s = cam.toScreen(p);
+          dot(s.x, s.y, r);
+        });
+      } else if (cls === "treeline") {
+        // faint hedge line underneath, then one row of trees
+        tracePath(g, cam, f.points, false);
+        g.strokeStyle = c.treeline;
+        g.globalAlpha = 0.5;
+        g.lineWidth = Math.max(1, cam.scale);
+        g.stroke();
+        g.globalAlpha = 1;
+
+        g.fillStyle = c.treeline;
+        g.strokeStyle = c.treelineEdge;
+        g.lineWidth = 0.8;
+        const r = wpx / 2;
+        walkAlong(f.points, Math.max(8, 9 / cam.scale), 0, (p) => {
+          const s = cam.toScreen(p);
+          dot(s.x, s.y, r);
+        });
+      } else {
+        // A wide light-green band with two staggered rows of larger trees.
+        tracePath(g, cam, f.points, false);
+        g.strokeStyle = c.beltEdge;
+        g.lineWidth = wpx + 1.5;
+        g.stroke();
+        g.strokeStyle = c.beltFill;
+        g.lineWidth = wpx;
+        g.stroke();
+
+        g.fillStyle = c.treeline;
+        g.strokeStyle = c.treelineEdge;
+        g.lineWidth = 0.8;
+        const r = Math.max(wpx * 0.2, 2.4);
+        const off = wpx * 0.22; // how far each row sits from the centre line (pixels)
+        const spacing = Math.max(7, 9 / cam.scale);
+        for (const side of [1, -1]) {
+          // the second row starts half a gap later: that is the stagger
+          walkAlong(f.points, spacing, side === 1 ? 0 : spacing / 2, (p, nx, ny) => {
+            const s = cam.toScreen(p);
+            dot(s.x + nx * off * side, s.y + ny * off * side, r);
+          });
+        }
       }
-      next -= len;
     }
   }
   g.restore();
@@ -434,7 +625,7 @@ function drawTextLabels(g: CanvasRenderingContext2D, cam: Camera, fs: Feature[])
 
 // ---------------- Editor overlays ----------------
 
-function drawSelection(g: CanvasRenderingContext2D, cam: Camera, f: Feature, active: number | null): void {
+function drawSelection(g: CanvasRenderingContext2D, cam: Camera, f: Feature, handles: boolean, active: number | null): void {
   g.save();
   g.strokeStyle = c.select;
   g.lineWidth = 2;
@@ -455,12 +646,14 @@ function drawSelection(g: CanvasRenderingContext2D, cam: Camera, f: Feature, act
   }
   g.setLineDash([]);
   g.lineWidth = 1.5;
-  f.points.forEach((p, i) => {
-    const s = cam.toScreen(p);
-    g.fillStyle = i === active ? c.select : c.handle;
-    g.fillRect(s.x - 4, s.y - 4, 8, 8);
-    g.strokeRect(s.x - 4, s.y - 4, 8, 8);
-  });
+  if (handles) {
+    f.points.forEach((p, i) => {
+      const s = cam.toScreen(p);
+      g.fillStyle = i === active ? c.select : c.handle;
+      g.fillRect(s.x - 4, s.y - 4, 8, 8);
+      g.strokeRect(s.x - 4, s.y - 4, 8, 8);
+    });
+  }
   g.restore();
 }
 
@@ -481,6 +674,130 @@ export function drawTag(g: CanvasRenderingContext2D, text: string, x: number, y:
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillText(text, x, y + 0.5);
+  g.restore();
+}
+
+/** Smallest 1/2/5 × 10ⁿ value that is at least `raw`. */
+function niceStep(raw: number): number {
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  for (const m of [1, 2, 5, 10]) {
+    if (m * pow >= raw * (1 - 1e-9)) return m * pow;
+  }
+  return 10 * pow;
+}
+
+/** A distance along a ruler: "200 m", "1.2 km". */
+function rulerLabel(m: number): string {
+  if (m >= 1000) return `${+(m / 1000).toFixed(2)} km`;
+  return `${+m.toFixed(1)} m`;
+}
+
+export interface RulerOptions {
+  color?: string;
+  /** Pinned (finished) measurements are drawn slightly faded. */
+  subdued?: boolean;
+}
+
+/**
+ * Draws a measurement with a "ruler feel": the measured line carries
+ * graduation ticks like the scale on a ruler. Minor ticks sit at a "nice"
+ * round spacing (1, 2 or 5 × 10ⁿ metres, never closer than ~8 px), every
+ * 5th tick is longer and labelled with the distance from the start. Ticks
+ * are perpendicular to each segment and keep counting across corners. Each
+ * leg also gets a tag with its length and compass bearing, and there is a
+ * total at the end. Used for the live measurement and for pinned ones.
+ */
+export function drawRuler(g: CanvasRenderingContext2D, cam: Camera, pts: readonly Vec[], opts: RulerOptions = {}): void {
+  const first = pts[0];
+  if (!first) return;
+  const color = opts.color ?? c.measure;
+  g.save();
+  g.globalAlpha = opts.subdued ? 0.8 : 1;
+  g.setLineDash([]);
+  g.lineCap = "round";
+  g.lineJoin = "round";
+
+  if (pts.length >= 2) {
+    // The line itself, with a pale casing so it reads over any map colour.
+    tracePath(g, cam, pts, false);
+    g.strokeStyle = "rgba(247, 241, 227, 0.85)";
+    g.lineWidth = 5;
+    g.stroke();
+    g.strokeStyle = color;
+    g.lineWidth = 2;
+    g.stroke();
+
+    // Graduation ticks. The cap keeps a huge zoomed-in line from making thousands of ticks.
+    const total = polylineLength(pts);
+    const minor = niceStep(Math.max(8, (total * cam.scale) / 2500) / cam.scale);
+    const minorPath = new Path2D();
+    const majorPath = new Path2D();
+    const labels: { text: string; x: number; y: number }[] = [];
+    let walked = 0; // metres from the start to the beginning of this segment
+    let tick = 0; // index of the next tick (its distance is tick × minor)
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      const len = dist(a, b);
+      if (len === 0) continue;
+      const ux = (b.x - a.x) / len;
+      const uy = (b.y - a.y) / len;
+      const nx = uy; // perpendicular, to the left of the direction of travel
+      const ny = -ux;
+      while (tick * minor <= walked + len + 1e-9) {
+        const d = tick * minor;
+        const t = Math.min(1, Math.max(0, (d - walked) / len));
+        const s = cam.toScreen({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        const isMajor = tick % 5 === 0;
+        const L = isMajor ? 10 : 5;
+        const path = isMajor ? majorPath : minorPath;
+        path.moveTo(s.x, s.y);
+        path.lineTo(s.x + nx * L, s.y + ny * L);
+        if (isMajor && tick > 0) labels.push({ text: rulerLabel(d), x: s.x + nx * (L + 9), y: s.y + ny * (L + 9) });
+        tick++;
+      }
+      walked += len;
+    }
+    g.lineCap = "butt";
+    g.strokeStyle = color;
+    g.lineWidth = 1;
+    g.stroke(minorPath);
+    g.lineWidth = 1.8;
+    g.stroke(majorPath);
+    g.lineCap = "round";
+    for (const l of labels) haloText(g, l.text, l.x, l.y, "600 10px system-ui, sans-serif", c.label, 0, 3);
+  }
+
+  // Corner dots.
+  g.fillStyle = c.handle;
+  g.strokeStyle = color;
+  g.lineWidth = 1.5;
+  for (const p of pts) {
+    const s = cam.toScreen(p);
+    g.beginPath();
+    g.arc(s.x, s.y, 3.5, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+  }
+
+  // Per-leg tags (distance · bearing), placed on the opposite side to the ticks.
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    const sa = cam.toScreen(a);
+    const sb = cam.toScreen(b);
+    const slen = Math.hypot(sb.x - sa.x, sb.y - sa.y);
+    if (slen < 1) continue;
+    if (slen < 30 && i !== pts.length - 1) continue; // too cramped; the ticks still show it
+    const nx = (sb.y - sa.y) / slen;
+    const ny = -(sb.x - sa.x) / slen;
+    const brg = String(Math.round(bearing(a, b)) % 360).padStart(3, "0");
+    drawTag(g, `${formatDistance(dist(a, b))} · ${brg}°`, (sa.x + sb.x) / 2 - nx * 20, (sa.y + sb.y) / 2 - ny * 20, color);
+  }
+  if (pts.length > 2) {
+    const end = cam.toScreen(pts[pts.length - 1]!);
+    drawTag(g, `Total ${formatDistance(polylineLength(pts))}`, end.x, end.y + 26, color);
+  }
   g.restore();
 }
 

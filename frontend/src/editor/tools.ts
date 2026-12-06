@@ -1,11 +1,16 @@
 /**
  * tools.ts: what happens when you click and drag with each tool.
  *
- *   SelectTool    click to select · drag to move · drag handles to reshape
+ *   SelectTool    click to select (Shift+click adds/removes) · drag empty space
+ *                 for a box select · drag to move · drag handles to reshape
  *   PathTool      click-click-click lines/areas (roads, rivers, woods...)
- *                 and the measuring tape
+ *                 and the ruler-style measuring tool
  *   BuildingTool  drag out a rectangle
  *   LabelTool     click to drop a text label
+ *
+ * Every tool except Select returns to Select once it has made something
+ * (the Editor does that in featureCreated / pinMeasurement), and a right-click
+ * without dragging means "stop" (see Tool.stop).
  *
  * Tools never touch the canvas or DOM directly: they talk to a ToolHost
  * (the Editor), which handles snapping, redraws and the camera.
@@ -13,21 +18,21 @@
 import type { Camera } from "./camera";
 import type { Store } from "./store";
 import { palette as c } from "./palette";
-import { KIND_INFO, minPoints, newId, type Feature, type FeatureKind, type RoadClass, type Vec } from "./types";
 import {
-  bearing,
-  centroid,
-  dist,
-  formatArea,
-  formatDistance,
-  nearestSegment,
-  polygonArea,
-  polylineLength,
-  roundTo,
-  snapAngle,
-} from "./geometry";
-import { drawTag, tracePath } from "./render";
-import { hitTest } from "./hit";
+  KIND_INFO,
+  minPoints,
+  newId,
+  type Feature,
+  type FeatureKind,
+  type ForestType,
+  type RiverClass,
+  type RoadClass,
+  type TreelineClass,
+  type Vec,
+} from "./types";
+import { centroid, dist, formatArea, formatDistance, nearestSegment, polygonArea, polylineLength, roundTo, snapAngle } from "./geometry";
+import { drawRuler, drawTag, tracePath } from "./render";
+import { featuresInRect, hitTest } from "./hit";
 
 export type ToolId =
   | "select"
@@ -44,6 +49,9 @@ export type ToolId =
 /** Settings for NEW features, chosen in the Tool panel. */
 export interface ToolOptions {
   roadClass: RoadClass;
+  forestType: ForestType;
+  riverClass: RiverClass;
+  treeClass: TreelineClass;
   contourElevation: number;
   labelSize: number;
 }
@@ -60,11 +68,17 @@ export interface ToolHost {
   readonly cam: Camera;
   readonly options: ToolOptions;
   readonly snapStep: number;
+  /** How many finished measurements are pinned on the map. */
+  readonly measurementCount: number;
   activeVertex: number | null;
   render(): void;
   panBy(dxPx: number, dyPx: number): void;
   snap(raw: Vec, excludeId?: string | null, extra?: readonly Vec[]): Vec;
+  /** A tool made a new feature: the editor returns to the Select tool. */
   featureCreated(f: Feature): void;
+  /** A measurement was finished: pin it on the map and return to Select. */
+  pinMeasurement(pts: Vec[]): void;
+  clearMeasurements(): void;
 }
 
 export interface Tool {
@@ -77,21 +91,23 @@ export interface Tool {
   /** Return true if the key was used (stops other shortcuts). */
   key?(ev: KeyboardEvent): boolean;
   cancel?(): void;
+  /** Right-click without dragging: finish what is in progress (the editor then switches to Select). */
+  stop?(): void;
   overlay?(g: CanvasRenderingContext2D): void;
 }
 
-/** Toolbar order, names, keyboard shortcuts and help text. */
+/** Toolbar order, names, number-key shortcuts and help text. */
 export const TOOL_META: { id: ToolId; label: string; key: string; hint: string }[] = [
-  { id: "select", label: "Select", key: "v", hint: "Click to select · drag to move · drag a square handle to reshape · double-click a line to add a point · Delete removes" },
-  { id: "road", label: "Road", key: "r", hint: "Click to add points · double-click or Enter to finish · Shift locks angle · Backspace undoes a point" },
-  { id: "river", label: "River", key: "s", hint: "Click to add points along the river · double-click or Enter to finish" },
-  { id: "treeline", label: "Tree line", key: "h", hint: "Click to draw a hedge or tree line · double-click or Enter to finish" },
-  { id: "contour", label: "Contour", key: "c", hint: "Draw a line of equal height · click the first point to close a loop · set the height in the panel" },
-  { id: "woodland", label: "Woodland", key: "f", hint: "Click around the edge of the wood · click the first point or press Enter to close" },
-  { id: "water", label: "Lake", key: "l", hint: "Click around the shore · click the first point or press Enter to close" },
-  { id: "building", label: "Building", key: "b", hint: "Drag to draw a building · hold Shift for a square" },
-  { id: "label", label: "Text", key: "t", hint: "Click to place a text label, then type its text in the panel" },
-  { id: "measure", label: "Measure", key: "m", hint: "Click points to measure distance & bearing · double-click to finish · Esc clears" },
+  { id: "select", label: "Select", key: "1", hint: "Click to select · Shift+click adds or removes · drag empty space to box-select · drag to move · right-click clears" },
+  { id: "road", label: "Road", key: "2", hint: "Click to add points · double-click, Enter or right-click to finish · Shift locks angle · Backspace undoes a point" },
+  { id: "river", label: "River", key: "3", hint: "Click to add points along the river · double-click, Enter or right-click to finish · pick the size in the panel" },
+  { id: "treeline", label: "Tree line", key: "4", hint: "Click to draw a hedge, tree line or tree belt · double-click, Enter or right-click to finish" },
+  { id: "contour", label: "Contour", key: "5", hint: "Draw a line of equal height · click the first point to close a loop · right-click finishes · set the height in the panel" },
+  { id: "woodland", label: "Woodland", key: "6", hint: "Click around the edge of the wood · click the first point, press Enter or right-click to close · pick the wood type in the panel" },
+  { id: "water", label: "Lake", key: "7", hint: "Click around the shore · click the first point, press Enter or right-click to close" },
+  { id: "building", label: "Building", key: "8", hint: "Drag to draw a building · hold Shift for a square · right-click cancels" },
+  { id: "label", label: "Text", key: "9", hint: "Click to place a text label, then type its text in the panel" },
+  { id: "measure", label: "Measure", key: "0", hint: "Click points to measure distance & bearing · double-click, Enter or right-click to pin it · Esc clears pinned measurements" },
 ];
 
 export function createTools(host: ToolHost): Record<ToolId, Tool> {
@@ -110,28 +126,40 @@ export function createTools(host: ToolHost): Record<ToolId, Tool> {
 }
 
 // ---------------------------------------------------------------------------
-// Select / move / reshape
+// Select / box select / move / reshape
 // ---------------------------------------------------------------------------
 
 class SelectTool implements Tool {
   readonly id = "select";
   readonly cursor = "default";
-  private mode: "none" | "move" | "vertex" | "pan" = "none";
+  private mode: "none" | "move" | "vertex" | "box" = "none";
   private start: Vec = { x: 0, y: 0 };
-  private orig: Vec[] = [];
+  /** Original points of every feature being moved, by id. */
+  private origs = new Map<string, Vec[]>();
   private vertex = -1;
   private dirty = false;
-  private last: Vec = { x: 0, y: 0 };
+  /**
+   * Pressed (without Shift) on a member of a multi-selection: if the mouse is
+   * released without dragging, the selection narrows to just that feature.
+   */
+  private clickNarrow: string | null = null;
+  // Box select, in SCREEN pixels.
+  private boxA: Vec = { x: 0, y: 0 };
+  private boxB: Vec = { x: 0, y: 0 };
+  private boxMoved = false;
+  private boxAdd = false;
 
   constructor(private host: ToolHost) {}
 
   down(e: PointerInfo): void {
     const { store, cam } = this.host;
     this.dirty = false;
+    this.clickNarrow = null;
+    this.boxMoved = false;
 
-    // 1. Grabbing a handle of the selected feature → reshape.
+    // 1. Grabbing a handle of the (single) selected feature → reshape.
     const sel = store.selected;
-    if (sel) {
+    if (sel && !e.shift) {
       const i = sel.points.findIndex((p) => {
         const s = cam.toScreen(p);
         return Math.abs(s.x - e.screen.x) <= 6 && Math.abs(s.y - e.screen.y) <= 6;
@@ -145,34 +173,42 @@ class SelectTool implements Tool {
       }
     }
 
-    // 2. Clicking a feature → select it and get ready to move it.
+    // 2. Clicking a feature.
     const hit = hitTest(store.doc, cam, e.screen, store.view);
     this.host.activeVertex = null;
     if (hit) {
-      store.select(hit.id);
+      if (e.shift) {
+        store.toggleSelect(hit.id); // Shift+click adds/removes, no dragging
+        this.mode = "none";
+        return;
+      }
+      if (!store.isSelected(hit.id)) store.select(hit.id);
+      else if (store.selectedIds.length > 1) this.clickNarrow = hit.id;
+      // Get ready to move EVERYTHING that is selected.
       this.mode = "move";
       this.start = e.raw;
-      this.orig = hit.points.map((p) => ({ ...p }));
+      this.origs = new Map(store.selectedFeatures.map((f): [string, Vec[]] => [f.id, f.points.map((p) => ({ ...p }))]));
       return;
     }
 
-    // 3. Empty space → deselect and pan the view.
-    store.select(null);
-    this.mode = "pan";
-    this.last = e.screen;
+    // 3. Empty space → start a selection box (it is cleared on release if it was just a click).
+    this.mode = "box";
+    this.boxA = this.boxB = e.screen;
+    this.boxAdd = e.shift;
   }
 
   move(e: PointerInfo): void {
     const { store, cam } = this.host;
-    if (this.mode === "pan") {
-      this.host.panBy(e.screen.x - this.last.x, e.screen.y - this.last.y);
-      this.last = e.screen;
+
+    if (this.mode === "box") {
+      this.boxB = e.screen;
+      if (!this.boxMoved && dist(this.boxA, this.boxB) > 4) this.boxMoved = true;
       return;
     }
-    const sel = store.selected;
-    if (!sel) return;
 
     if (this.mode === "vertex") {
+      const sel = store.selected;
+      if (!sel) return;
       if (!this.dirty) {
         store.checkpoint();
         this.dirty = true;
@@ -192,19 +228,39 @@ class SelectTool implements Tool {
         dx = roundTo(dx, this.host.snapStep);
         dy = roundTo(dy, this.host.snapStep);
       }
-      sel.points = this.orig.map((p) => ({ x: p.x + dx, y: p.y + dy }));
-      store.changed();
+      for (const f of store.selectedFeatures) {
+        const orig = this.origs.get(f.id);
+        if (orig) f.points = orig.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+      }
+      store.changed(); // ONE undo step for the whole drag (checkpoint taken above)
     }
   }
 
   up(): void {
+    const { store, cam } = this.host;
+    if (this.mode === "box") {
+      if (!this.boxMoved) {
+        if (!this.boxAdd) store.select(null); // a plain click on empty space clears
+      } else {
+        const a = cam.toWorld(this.boxA);
+        const b = cam.toWorld(this.boxB);
+        const rect = { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) };
+        const ids = featuresInRect(store.doc, rect, store.view).map((f) => f.id);
+        store.setSelection(this.boxAdd ? [...store.selectedIds, ...ids] : ids);
+      }
+    } else if (this.mode === "move" && !this.dirty && this.clickNarrow) {
+      store.select(this.clickNarrow); // clicked (not dragged) inside a multi-selection
+    }
     this.mode = "none";
+    this.clickNarrow = null;
+    this.boxMoved = false;
+    this.host.render();
   }
 
-  /** Double-click on a selected line/area edge inserts a new point there. */
+  /** Double-click on the edge of the (single) selected line/area inserts a new point there. */
   dblclick(e: PointerInfo): void {
     const { store, cam } = this.host;
-    const sel = store.selected;
+    const sel = store.selected; // only when exactly one feature is selected
     if (!sel) return;
     const geom = KIND_INFO[sel.kind].geometry;
     if (geom === "point") return;
@@ -218,19 +274,27 @@ class SelectTool implements Tool {
 
   key(ev: KeyboardEvent): boolean {
     const { store } = this.host;
-    const sel = store.selected;
-    if (!sel) return false;
+
+    if (ev.key === "Escape" && this.mode === "box") {
+      this.cancel();
+      this.host.render();
+      return true;
+    }
+
+    const sels = store.selectedFeatures;
+    if (!sels.length) return false;
 
     if (ev.key === "Delete" || ev.key === "Backspace") {
+      const sel = store.selected;
       const v = this.host.activeVertex;
-      if (v !== null && sel.points.length > minPoints(sel.kind)) {
+      if (sel && v !== null && sel.points.length > minPoints(sel.kind)) {
         // remove just the highlighted point
         store.checkpoint();
         sel.points.splice(v, 1);
         this.host.activeVertex = null;
         store.changed();
       } else {
-        store.deleteSelected();
+        store.deleteSelected(); // everything selected, one undo step
       }
       return true;
     }
@@ -245,7 +309,7 @@ class SelectTool implements Tool {
     if (dir) {
       const step = ev.shiftKey ? 10 : 1; // metres
       store.checkpoint();
-      sel.points = sel.points.map((p) => ({ x: p.x + dir[0] * step, y: p.y + dir[1] * step }));
+      for (const f of sels) f.points = f.points.map((p) => ({ x: p.x + dir[0] * step, y: p.y + dir[1] * step }));
       store.changed();
       return true;
     }
@@ -254,11 +318,29 @@ class SelectTool implements Tool {
 
   cancel(): void {
     this.mode = "none";
+    this.boxMoved = false;
+  }
+
+  /** The selection rectangle: translucent fill, dashed vermillion outline. */
+  overlay(g: CanvasRenderingContext2D): void {
+    if (this.mode !== "box" || !this.boxMoved) return;
+    const x = Math.min(this.boxA.x, this.boxB.x);
+    const y = Math.min(this.boxA.y, this.boxB.y);
+    const w = Math.abs(this.boxB.x - this.boxA.x);
+    const h = Math.abs(this.boxB.y - this.boxA.y);
+    g.save();
+    g.fillStyle = "rgba(227, 79, 44, 0.12)";
+    g.fillRect(x, y, w, h);
+    g.strokeStyle = c.select;
+    g.lineWidth = 1.5;
+    g.setLineDash([6, 4]);
+    g.strokeRect(x, y, w, h);
+    g.restore();
   }
 }
 
 // ---------------------------------------------------------------------------
-// Lines, areas and the measuring tape
+// Lines, areas and the ruler-style measuring tool
 // ---------------------------------------------------------------------------
 
 type PathKind = "road" | "river" | "treeline" | "contour" | "woodland" | "water" | "measure";
@@ -267,8 +349,6 @@ class PathTool implements Tool {
   readonly cursor = "crosshair";
   private pts: Vec[] = [];
   private hover: Vec | null = null;
-  /** Measure only: finished measurement stays visible until the next click. */
-  private finished = false;
 
   constructor(
     readonly id: PathKind,
@@ -287,10 +367,6 @@ class PathTool implements Tool {
   }
 
   down(e: PointerInfo): void {
-    if (this.finished) {
-      this.pts = [];
-      this.finished = false;
-    }
     // Clicking the first point again closes the shape.
     const first = this.pts[0];
     if (first && this.pts.length >= (this.isArea ? 3 : 2)) {
@@ -305,10 +381,15 @@ class PathTool implements Tool {
   }
 
   move(e: PointerInfo): void {
-    this.hover = this.finished ? null : this.point(e);
+    this.hover = this.point(e);
   }
 
   dblclick(): void {
+    this.finish();
+  }
+
+  /** Right-click: finish with the nodes already placed (the hover point is never one of them). */
+  stop(): void {
     this.finish();
   }
 
@@ -317,12 +398,20 @@ class PathTool implements Tool {
       this.finish();
       return true;
     }
-    if (ev.key === "Escape" && (this.pts.length || this.finished)) {
-      this.cancel();
-      this.host.render();
-      return true;
+    if (ev.key === "Escape") {
+      if (this.pts.length) {
+        this.cancel();
+        this.host.render();
+        return true;
+      }
+      // Nothing in progress: in the Measure tool Esc wipes the pinned measurements.
+      if (this.id === "measure" && this.host.measurementCount > 0) {
+        this.host.clearMeasurements();
+        return true;
+      }
+      return false; // the editor goes back to Select
     }
-    if (ev.key === "Backspace" && this.pts.length && !this.finished) {
+    if (ev.key === "Backspace" && this.pts.length) {
       this.pts.pop();
       this.host.render();
       return true;
@@ -333,40 +422,48 @@ class PathTool implements Tool {
   cancel(): void {
     this.pts = [];
     this.hover = null;
-    this.finished = false;
   }
 
   private finish(): void {
     // A double-click also fires two clicks: drop points that landed on top of each other.
     const tol = 3 / this.host.cam.scale;
     const pts = this.pts.filter((p, i) => i === 0 || dist(p, this.pts[i - 1]!) > tol);
+    this.pts = [];
     this.hover = null;
 
     if (this.id === "measure") {
-      this.pts = pts.length >= 2 ? pts : [];
-      this.finished = pts.length >= 2;
+      // Pinned measurements are an editor overlay, not part of the map file.
+      if (pts.length >= 2) this.host.pinMeasurement(pts);
       this.host.render();
       return;
     }
 
-    this.pts = [];
     const kind: FeatureKind = this.id;
     if (pts.length >= minPoints(kind)) {
       const f: Feature = { id: newId(), kind, points: pts, name: "" };
-      if (kind === "road") f.roadClass = this.host.options.roadClass;
-      if (kind === "contour") f.elevation = this.host.options.contourElevation;
+      const o = this.host.options;
+      if (kind === "road") f.roadClass = o.roadClass;
+      if (kind === "river") f.riverClass = o.riverClass;
+      if (kind === "treeline") f.treeClass = o.treeClass;
+      if (kind === "woodland") f.forestType = o.forestType;
+      if (kind === "contour") f.elevation = o.contourElevation;
       this.host.store.addFeature(f);
-      this.host.featureCreated(f);
+      this.host.featureCreated(f); // switches back to Select with f selected
     }
     this.host.render();
   }
 
   overlay(g: CanvasRenderingContext2D): void {
     const cam = this.host.cam;
-    const pts = this.hover && !this.finished ? [...this.pts, this.hover] : this.pts;
+    const pts = this.hover ? [...this.pts, this.hover] : this.pts;
     if (!pts.length) return;
-    const accent = this.id === "measure" ? c.measure : c.draft;
 
+    if (this.id === "measure") {
+      drawRuler(g, cam, pts, { color: c.measure });
+      return;
+    }
+
+    const accent = c.draft;
     g.save();
     if (this.isArea && pts.length >= 3) {
       tracePath(g, cam, pts, true);
@@ -395,20 +492,7 @@ class PathTool implements Tool {
       g.stroke();
     }
 
-    if (this.id === "measure") {
-      // every leg: distance + compass bearing, then the running total
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1]!;
-        const b = pts[i]!;
-        const m = cam.toScreen({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-        const brg = String(Math.round(bearing(a, b)) % 360).padStart(3, "0");
-        drawTag(g, `${formatDistance(dist(a, b))} · ${brg}°`, m.x, m.y - 14, accent);
-      }
-      if (pts.length > 2) {
-        const end = cam.toScreen(pts[pts.length - 1]!);
-        drawTag(g, `Total ${formatDistance(polylineLength(pts))}`, end.x, end.y + 22, accent);
-      }
-    } else if (pts.length >= 2) {
+    if (pts.length >= 2) {
       const a = pts[pts.length - 2]!;
       const b = pts[pts.length - 1]!;
       const s = cam.toScreen(b);

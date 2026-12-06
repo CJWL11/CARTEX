@@ -8,37 +8,10 @@
 
    Every colour is a CSS variable defined ONCE below.
    Map colours live separately in src/editor/palette.ts.
-   ================================================================== */
 
-/* ------------------------------------------------------------------
-   Font: TWK Lausanne (commercial, by Weltkern; needs a web licence).
-   If it's installed on a computer it's used automatically. To serve it
-   to every visitor:
-     1. Buy a web licence at https://www.weltkern.com
-     2. Put the .woff2 files in  frontend/src/styles/fonts/
-     3. Uncomment the @font-face blocks below (match the file names).
-   Until then the stack falls back to Helvetica/Arial-style system fonts.
-   ------------------------------------------------------------------ */
-/*
-@font-face {
-  font-family: "TWK Lausanne";
-  src: url("./fonts/TWKLausanne-400.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "TWK Lausanne";
-  src: url("./fonts/TWKLausanne-500.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: "TWK Lausanne";
-  src: url("./fonts/TWKLausanne-700.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-*/
+   ================================================================== */
+/* Font: Archivo (free stand-in for Folio), self-hosted. See fonts.css,
+   which also sets --font and is loaded after this file. */
 
 :root {
   /* Teal: from the darkest corner of the room to raised surfaces */
@@ -78,7 +51,7 @@
   --shadow-1: inset 0 1px 0 rgb(255 255 255 / 4%), 0 8px 20px -10px rgb(0 0 0 / 55%);
   --shadow-2: inset 0 1px 0 rgb(255 255 255 / 5%), 0 30px 60px -24px rgb(0 0 0 / 75%), 0 6px 16px -6px rgb(0 0 0 / 40%);
 
-  --font: "TWK Lausanne", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font: "Folio", "Archivo", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -169,6 +142,9 @@ p {
   font-size: 18px;
   letter-spacing: 0.22em;
   color: var(--cream-50);
+}
+.brand-x {
+  color: var(--verm-500); /* the vermillion X in CARTEX */
 }
 
 /* ---------- Surfaces (rounded, lit from above) ---------- */
@@ -836,6 +812,71 @@ body.app-editor {
   border: none;
   border-top: 2px dashed var(--cream-300);
   border-radius: 0;
+}
+
+/* Forest / river / tree-line pickers (same rows as the road picker) */
+.pick-swatch {
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid rgb(0 0 0 / 35%);
+  background-color: #d6e3bd;
+}
+.forest-deciduous {
+  background: radial-gradient(circle at 50% 50%, #7d9b58 0 22%, transparent 26%) 0 0 / 8px 8px, #d6e3bd;
+}
+.forest-coniferous {
+  background: conic-gradient(from 150deg at 50% 65%, #4a7558 0 60deg, transparent 0) 0 0 / 8px 8px, #c3d6b7;
+}
+.forest-mixed {
+  background:
+    radial-gradient(circle at 25% 50%, #7d9b58 0 14%, transparent 18%) 0 0 / 12px 12px,
+    conic-gradient(from 150deg at 75% 65%, #4a7558 0 60deg, transparent 0) 0 0 / 12px 12px,
+    #cfe0ba;
+}
+.forest-scrub {
+  background: radial-gradient(circle at 50% 50%, #a3a95c 0 10%, transparent 14%) 0 0 / 9px 9px, #e6e9bd;
+}
+.forest-orchard {
+  background: radial-gradient(circle at 50% 50%, #6f9a4a 0 20%, transparent 24%) 0 0 / 7px 7px, #e0eecb;
+}
+.river-stream,
+.river-river,
+.river-major {
+  background: #6fa3c0;
+  border: none;
+  border-radius: 5px;
+}
+.river-stream {
+  height: 2px;
+  background: #8dbbd3;
+}
+.river-river {
+  height: 5px;
+}
+.river-major {
+  height: 10px;
+}
+.tree-hedge {
+  height: 6px;
+  background: radial-gradient(circle at 50% 50%, #4d7a35 0 40%, transparent 46%) 0 0 / 5px 6px, #3f6a2c;
+  border-color: #2c4a1e;
+}
+.tree-treeline {
+  height: 0;
+  border: none;
+  border-top: 5px dotted #5d7f3d;
+  background: none;
+  border-radius: 0;
+}
+.tree-belt {
+  height: 14px;
+  background: radial-gradient(circle at 50% 50%, #5d7f3d 0 24%, transparent 28%) 0 0 / 8px 7px, #cfe2b4;
+  border-color: #9fba7f;
+}
+.prop-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 /* Feature stats */

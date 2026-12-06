@@ -5,22 +5,37 @@
  *   - sizing the canvas (sharp on high-DPI screens)
  *   - turning mouse events into map coordinates and passing them to the tool
  *   - panning (right/middle drag, or Space + drag) and zooming (wheel)
+ *   - right-click WITHOUT dragging = "stop" (finish the shape, back to Select)
  *   - snapping points to existing points or the grid
+ *   - copy / cut / paste / duplicate of the selection
+ *   - pinned (finished) measurements: an editor-only overlay, not map data
  *   - redrawing at most once per animation frame
  */
 import { Camera } from "./camera";
 import type { Store } from "./store";
 import { palette } from "./palette";
-import { clamp, roundTo } from "./geometry";
-import { drawNorthArrow, drawScaleBar, renderMap } from "./render";
+import { boundsOf, clamp, dist, roundTo } from "./geometry";
+import { readClipboard, writeClipboard } from "./clipboard";
+import { drawNorthArrow, drawRuler, drawScaleBar, renderMap } from "./render";
 import { TOOL_META, createTools, type PointerInfo, type Tool, type ToolHost, type ToolId, type ToolOptions } from "./tools";
-import type { Feature, Vec } from "./types";
+import { newId, type Feature, type Vec } from "./types";
 
 const SNAP_PX = 10;
+/** A right-button press that moves further than this (pixels) is a pan, not a "stop" click. */
+const STOP_MOVE_PX = 4;
+/** Pasted / duplicated copies are shifted by this many metres so they don't hide the originals. */
+const PASTE_OFFSET = 20;
 
 export class Editor implements ToolHost {
   readonly cam = new Camera();
-  readonly options: ToolOptions = { roadClass: "minor", contourElevation: 50, labelSize: 30 };
+  readonly options: ToolOptions = {
+    roadClass: "minor",
+    forestType: "deciduous",
+    riverClass: "river",
+    treeClass: "treeline",
+    contourElevation: 50,
+    labelSize: 30,
+  };
   activeVertex: number | null = null;
   tool: Tool;
 
@@ -29,6 +44,7 @@ export class Editor implements ToolHost {
   onCursor: (world: Vec | null) => void = () => {};
   onZoom: () => void = () => {};
   onFeatureCreated: (f: Feature) => void = () => {};
+  onMeasurementsChange: () => void = () => {};
 
   private readonly g: CanvasRenderingContext2D;
   private readonly tools: Record<ToolId, Tool>;
@@ -39,8 +55,16 @@ export class Editor implements ToolHost {
   private fitted = false;
   private spaceDown = false;
   private panLast: Vec | null = null;
+  /** Right button is down and hasn't moved far yet: it may still turn out to be a "stop" click. */
+  private stopStart: Vec | null = null;
   private snapMark: Vec | null = null;
-  private lastSelected: string | null = null;
+  private lastSelection = "";
+  /** Finished measurements (editor-only overlay: not saved, not exported, not undoable). */
+  private measurements: Vec[][] = [];
+  /** Where the mouse is over the canvas, in metres (null when it is elsewhere). */
+  private mouseWorld: Vec | null = null;
+  /** How many times in a row we've pasted without moving the mouse. */
+  private pasteStep = 0;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -53,8 +77,9 @@ export class Editor implements ToolHost {
     this.tool = this.tools.select;
 
     store.subscribe(() => {
-      if (store.selectedId !== this.lastSelected) {
-        this.lastSelected = store.selectedId;
+      const key = store.selectedIds.join(",");
+      if (key !== this.lastSelection) {
+        this.lastSelection = key;
         this.activeVertex = null;
       }
       this.render();
@@ -123,8 +148,99 @@ export class Editor implements ToolHost {
     return { x: clamp(out.x, 0, doc.width), y: clamp(out.y, 0, doc.height) };
   }
 
+  /** A tool finished creating a feature (already added + selected): back to Select. */
   featureCreated(f: Feature): void {
+    this.setTool("select");
     this.onFeatureCreated(f);
+  }
+
+  get measurementCount(): number {
+    return this.measurements.length;
+  }
+
+  /** Keep a finished measurement visible on the map and return to Select. */
+  pinMeasurement(pts: Vec[]): void {
+    this.measurements.push(pts.map((p) => ({ ...p })));
+    this.onMeasurementsChange();
+    this.setTool("select");
+  }
+
+  clearMeasurements(): void {
+    if (!this.measurements.length) return;
+    this.measurements = [];
+    this.onMeasurementsChange();
+    this.render();
+  }
+
+  // ---------------- Copy / paste ----------------
+
+  /** Ctrl+C: remember the selected features. Returns false if nothing is selected. */
+  copySelection(): boolean {
+    const fs = this.store.selectedFeatures;
+    if (!fs.length) return false;
+    writeClipboard(fs);
+    this.pasteStep = 0;
+    return true;
+  }
+
+  /** Ctrl+X: copy, then delete (one undo step). */
+  cutSelection(): void {
+    if (this.copySelection()) this.store.deleteSelected();
+  }
+
+  /**
+   * Ctrl+V: paste the copied features with NEW ids. With the mouse over the
+   * canvas the group's centre lands on the cursor (grid-snapped if snapping is
+   * on); otherwise it is offset 20 m from the originals. Pasting again without
+   * moving the mouse steps a further 20 m each time so copies don't stack.
+   */
+  paste(): void {
+    const src = readClipboard();
+    const box = boundsOf(src.flatMap((f) => f.points));
+    if (!box) return;
+    const step = this.pasteStep++;
+    let dx: number;
+    let dy: number;
+    const m = this.mouseWorld;
+    if (m) {
+      const snap = this.store.view.snapGrid;
+      const target = snap ? { x: roundTo(m.x, this.snapStep), y: roundTo(m.y, this.snapStep) } : m;
+      dx = target.x - (box.x0 + box.x1) / 2 + step * PASTE_OFFSET;
+      dy = target.y - (box.y0 + box.y1) / 2 + step * PASTE_OFFSET;
+    } else {
+      dx = dy = (step + 1) * PASTE_OFFSET;
+    }
+    this.insertCopies(src, dx, dy);
+  }
+
+  /** Ctrl+D / Duplicate button: copy the selection in place, offset 20 m. */
+  duplicateSelection(): void {
+    const fs = this.store.selectedFeatures;
+    if (fs.length) this.insertCopies(fs, PASTE_OFFSET, PASTE_OFFSET);
+  }
+
+  /** Clone features (new ids), shift them, keep them on the sheet, add as ONE undo step and select them. */
+  private insertCopies(src: readonly Feature[], dx: number, dy: number): void {
+    const { width, height } = this.store.doc;
+    const copies = src.map(
+      (f): Feature => ({
+        ...f,
+        id: newId(),
+        points: f.points.map((p) => ({ x: clamp(p.x + dx, 0, width), y: clamp(p.y + dy, 0, height) })),
+      }),
+    );
+    if (this.store.addFeatures(copies) > 0 && this.tool.id !== "select") this.setTool("select");
+  }
+
+  /** Right-click without dragging. */
+  private stopClick(): void {
+    if (this.tool.id === "select") {
+      this.store.select(null);
+      return;
+    }
+    const before = this.tool;
+    before.stop?.(); // finishing may already have switched to Select
+    if (this.tool === before) this.setTool("select");
   }
 
   // ---------------- Public controls ----------------
@@ -173,9 +289,11 @@ export class Editor implements ToolHost {
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     renderMap(g, this.store.doc, this.cam, this.width, this.height, {
       view: this.store.view,
-      selectedId: this.store.selectedId,
+      selectedIds: this.store.selectedIds,
       activeVertex: this.activeVertex,
     });
+    // Pinned measurements sit above the map, a little faded.
+    for (const pts of this.measurements) drawRuler(g, this.cam, pts, { color: palette.measure, subdued: true });
     this.tool.overlay?.(g);
     if (this.snapMark) {
       const s = this.cam.toScreen(this.snapMark);
@@ -205,8 +323,15 @@ export class Editor implements ToolHost {
     cv.addEventListener("pointerdown", (ev) => {
       cv.focus();
       const e = this.info(ev);
-      // Right/middle button, or Space + left button: pan the view.
-      if (ev.button === 1 || ev.button === 2 || (ev.button === 0 && this.spaceDown)) {
+      // Right button: a "stop" click, unless the mouse moves (then it becomes a pan; see pointermove).
+      if (ev.button === 2) {
+        ev.preventDefault();
+        cv.setPointerCapture(ev.pointerId);
+        this.stopStart = e.screen;
+        return;
+      }
+      // Middle button, or Space + left button: pan the view straight away.
+      if (ev.button === 1 || (ev.button === 0 && this.spaceDown)) {
         ev.preventDefault();
         cv.setPointerCapture(ev.pointerId);
         this.panLast = e.screen;
@@ -221,7 +346,15 @@ export class Editor implements ToolHost {
     cv.addEventListener("pointermove", (ev) => {
       const e = this.info(ev);
       this.onCursor(e.raw);
+      this.mouseWorld = e.raw;
+      this.pasteStep = 0; // moving the mouse restarts the paste offset
       this.snapMark = null;
+      if (this.stopStart) {
+        if (dist(e.screen, this.stopStart) <= STOP_MOVE_PX) return; // still just a click
+        this.panLast = this.stopStart; // moved far enough: this is a pan
+        this.stopStart = null;
+        cv.style.cursor = "grabbing";
+      }
       if (this.panLast) {
         this.panBy(e.screen.x - this.panLast.x, e.screen.y - this.panLast.y);
         this.panLast = e.screen;
@@ -232,6 +365,11 @@ export class Editor implements ToolHost {
     });
 
     const release = (ev: PointerEvent) => {
+      if (this.stopStart) {
+        this.stopStart = null;
+        if (ev.type === "pointerup") this.stopClick(); // (a cancelled pointer is not a click)
+        return;
+      }
       if (this.panLast) {
         this.panLast = null;
         cv.style.cursor = this.spaceDown ? "grab" : this.tool.cursor;
@@ -244,6 +382,7 @@ export class Editor implements ToolHost {
 
     cv.addEventListener("pointerleave", () => {
       this.onCursor(null);
+      this.mouseWorld = null;
       this.snapMark = null;
       this.render();
     });
@@ -290,6 +429,27 @@ export class Editor implements ToolHost {
       this.store.redo();
       return;
     }
+    // Selection shortcuts: Ctrl+A select all, C copy, X cut, V paste, D duplicate.
+    if (mod && !ev.altKey && !ev.shiftKey) {
+      const hasSel = this.store.selectedIds.length > 0;
+      if (key === "a") {
+        ev.preventDefault();
+        this.store.selectAll();
+      } else if (key === "c" && hasSel) {
+        ev.preventDefault();
+        this.copySelection();
+      } else if (key === "x" && hasSel) {
+        ev.preventDefault();
+        this.cutSelection();
+      } else if (key === "v") {
+        ev.preventDefault();
+        this.paste();
+      } else if (key === "d" && hasSel) {
+        ev.preventDefault(); // (the browser would bookmark the page)
+        this.duplicateSelection();
+      }
+      return;
+    }
     if (mod || ev.altKey) return;
 
     if (ev.code === "Space") {
@@ -312,9 +472,13 @@ export class Editor implements ToolHost {
     }
     if (key === "+" || key === "=") return this.zoomBy(1.25);
     if (key === "-" || key === "_") return this.zoomBy(0.8);
-    if (key === "0") return this.fitToSheet();
+    if (ev.key === "Home") {
+      ev.preventDefault();
+      return this.fitToSheet();
+    }
 
-    const meta = TOOL_META.find((m) => m.key === key);
+    // Number keys 1-9, 0 pick the tools (in toolbar order).
+    const meta = TOOL_META.find((m) => m.key === ev.key);
     if (meta) this.setTool(meta.id);
   }
 }
