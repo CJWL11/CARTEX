@@ -65,7 +65,7 @@ export function openAuthDialog(start: AuthMode = "login"): Promise<boolean> {
 
   const form = el("form", "stack");
   form.noValidate = false;
-  const name = input("text", "displayName", { required: true, maxLength: 60, autocomplete: "nickname", placeholder: "What should we call you?" });
+  const name = input("text", "displayName", { required: true, maxLength: 60, autocomplete: "name", placeholder: "What should we call you?" });
   const email = input("email", "email", { required: true, maxLength: 254, autocomplete: "email", placeholder: "you@example.com" });
   const password = input("password", "password", { required: true, maxLength: 200 });
   const subscribe = input("checkbox", "subscribe");
